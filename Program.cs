@@ -1884,7 +1884,7 @@ public sealed class MainForm : Form
 	    catch (Exception ex)
 	    {
 	        MessageBox.Show(
-	            $"{AppStrings.Get("SnapshotDiscoveryError")}\\n\\n{ex.Message}",
+	            $"{AppStrings.Get("SnapshotDiscoveryError")}\n\n{ex.Message}",
 	            Program.AppName,
 	            MessageBoxButtons.OK,
 	            MessageBoxIcon.Error);
