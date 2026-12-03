@@ -414,7 +414,7 @@
     <value>{0} chemin(s) copié(s) dans le presse-papiers.</value>
   </data>
   <data name="SnapshotSelectedCount" xml:space="preserve">
-    <value>{0} élément(s) sélectionné(s) sur {1}</value>
+    <value>Éléments sélectionnés : {0}/{1}</value>
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Impossible de récupérer les chemins des documents.</value>
