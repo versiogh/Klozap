@@ -819,6 +819,8 @@ public sealed class MainForm : Form
 		    }));
 		};
 
+		settingsContextMenu.Items.Add(snapshotMenuItem);
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
 		settingsContextMenu.Items.Add(quickCloseShortcutItem);
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
 		settingsContextMenu.Items.Add(helpMenuItem);
