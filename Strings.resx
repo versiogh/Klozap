@@ -431,12 +431,10 @@
   <data name="SnapshotRestoreWarningTitle" xml:space="preserve">
     <value>Limites de la restauration Snapshot</value>
   </data>
-</root>
-  <data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
+<data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
     <value>Pour les applications sans chemin de document identifié, Klozap peut relancer l’application, mais ne peut pas restaurer lui-même les documents, pages ou contenus précédemment ouverts. Certaines applications, comme Firefox, SumatraPDF ou Windows Terminal, peuvent restaurer leur propre session selon leur configuration. Dans les autres cas, l’application sera lancée sans que son contenu précédent soit restauré.</value>
   </data>
-</root>
-  <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
+<data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Attention : ce processus possède aussi des documents identifiés dans la liste. Les documents sans chemin détectable ne seront pas récupérés par Snapshot. Sauvegarde-les séparément si tu souhaites pouvoir les retrouver.</value>
   </data>
 </root>
