@@ -400,6 +400,7 @@ internal sealed class SnapshotSelectionForm : Form
         int restoredX = Math.Clamp(savedBounds.X, area.Left, area.Right - restoredWidth);
         int restoredY = Math.Clamp(savedBounds.Y, area.Top, area.Bottom - restoredHeight);
 
+        StartPosition = FormStartPosition.Manual;
         Bounds = new Rectangle(restoredX, restoredY, restoredWidth, restoredHeight);
         hasSavedBounds = true;
     }
