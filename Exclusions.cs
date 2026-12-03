@@ -17,7 +17,7 @@ internal sealed class Exclusions
 
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CloseAllApps");
+        "Klozap");
 
     private static readonly string FilePath =
         Path.Combine(Folder, "exclusions.json");
