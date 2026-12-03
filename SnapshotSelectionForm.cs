@@ -260,6 +260,9 @@ internal sealed class SnapshotSelectionForm : Form
         Panel footer = new()
         {
             Dock = DockStyle.Fill,
+            Height = 48,
+            MinimumSize = new Size(0, 48),
+            MaximumSize = new Size(0, 48),
             Padding = new Padding(6)
         };
 
