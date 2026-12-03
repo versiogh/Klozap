@@ -406,7 +406,20 @@ public sealed class MainForm : Form
 	            grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
 	    };
 	
-	    grid.CellValueChanged += Grid_CellValueChanged;
+	    grid.CellClick += (_, e) =>
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex == grid.Columns["Selected"].Index)
+            return;
+
+        DataGridViewRow row = grid.Rows[e.RowIndex];
+        if (row.Tag is not WindowInfo)
+            return;
+
+        bool selected = Convert.ToBoolean(row.Cells["Selected"].Value ?? false);
+        row.Cells["Selected"].Value = !selected;
+    };
+
+    grid.CellValueChanged += Grid_CellValueChanged;
 	    grid.RowPostPaint += Grid_RowPostPaint;
 	    grid.CellPainting += Grid_CellPainting;
 	    grid.CellMouseDown += Grid_CellMouseDown;
@@ -1417,6 +1430,7 @@ public sealed class MainForm : Form
 	    using Form dialog = new Form
 	    {
 	        Text = title,
+	        TopMost = this.TopMost,
 	        FormBorderStyle = FormBorderStyle.FixedDialog,
 	        StartPosition = FormStartPosition.CenterParent,
 	        MinimizeBox = false,
