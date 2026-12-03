@@ -438,4 +438,7 @@
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Note: this process also has identified documents listed. Documents whose paths could not be detected will not be recovered by Snapshot. Back them up separately if you want to be able to recover them.</value>
   </data>
+  <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
+    <value>Check or uncheck all items in this group</value>
+  </data>
 </root>
