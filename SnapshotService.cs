@@ -66,8 +66,14 @@ internal static class SnapshotService
 
         Directory.CreateDirectory(SnapshotFolder);
 
-        string fileName = $"Snapshot-{snapshot.CreatedAt:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json";
-        string destination = Path.Combine(SnapshotFolder, fileName);
+        string baseName = $"Snapshot_{snapshot.CreatedAt:yyyy-MM-dd_HH-mm-ss}";
+        string destination = Path.Combine(SnapshotFolder, $"{baseName}.json");
+        int suffix = 1;
+        while (File.Exists(destination))
+        {
+            destination = Path.Combine(SnapshotFolder, $"{baseName}_{suffix:D2}.json");
+            suffix++;
+        }
         string temporary = destination + ".tmp";
 
         try
