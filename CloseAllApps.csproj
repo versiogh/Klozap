@@ -14,6 +14,7 @@
     <EmbeddedResource Include="invert.png" />
     <EmbeddedResource Include="exclude.png" />
     <EmbeddedResource Include="close.png" />
+    <EmbeddedResource Include="cancel.png" />
     <EmbeddedResource Include="snapshot.png" />    
     <EmbeddedResource Include="settings.png" />
     <EmbeddedResource Include="reloadb.png" />
