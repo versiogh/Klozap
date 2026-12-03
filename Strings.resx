@@ -414,7 +414,7 @@
     <value>{0} chemin(s) copié(s) dans le presse-papiers.</value>
   </data>
   <data name="SnapshotSelectedCount" xml:space="preserve">
-    <value>{0} sélectionné(s) sur {1}</value>
+    <value>{0} élément(s) sélectionné(s) sur {1}</value>
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Impossible de récupérer les chemins des documents.</value>
@@ -438,7 +438,7 @@ Dans les autres cas, l’application sera lancée sans que son contenu précéde
   </data>
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Attention : les documents sans chemin détectable ne seront pas récupérés par Klozap.
-Néanmoins, comme ce processus possède aussi des documents identifiés, vous pouvez sauvegarder ceux-ci si vous souhaitez les restaurer.</value>
+Néanmoins, pour les processus possédant également des documents identifiés, vous pouvez les sauvegarder si vous souhaitez les restaurer.</value>
   </data>
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Coche ou décoche tous les éléments de ce groupe</value>
