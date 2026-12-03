@@ -408,7 +408,7 @@
     <value>Aucun document ni aucune application relançable n’a été trouvé parmi les fenêtres admissibles.</value>
   </data>
   <data name="SnapshotNoSelection" xml:space="preserve">
-    <value>Sélectionne au moins un document.</value>
+    <value>Sélectionne au moins un élément.</value>
   </data>
   <data name="SnapshotPathsCopied" xml:space="preserve">
     <value>{0} chemin(s) copié(s) dans le presse-papiers.</value>
