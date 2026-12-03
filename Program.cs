@@ -67,7 +67,7 @@ internal static class Program
         {
             string logPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "CloseAllApps",
+                "Klozap",
                 "startup-error.txt");
 
             Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
@@ -265,7 +265,7 @@ public sealed class MainForm : Form
     private static readonly HashSet<string> ProtectedApps =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "CloseAllApps",
+            "Klozap",
             "System",
             "Idle",
             "Registry",
@@ -923,7 +923,7 @@ public sealed class MainForm : Form
 	        string iconDirectory = Path.Combine(
 	            Environment.GetFolderPath(
 	                Environment.SpecialFolder.LocalApplicationData),
-	            "CloseAllApps");
+	            "Klozap");
 	
 	        Directory.CreateDirectory(iconDirectory);
 	
