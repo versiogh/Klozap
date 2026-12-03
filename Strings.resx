@@ -414,10 +414,10 @@
     <value>Voulez-vous sauvegarder ce Snapshot ?</value>
   </data>
   <data name="SnapshotCreated" xml:space="preserve">
-    <value>Snapshot enregistré avec succès :\n\n{0}</value>
+    <value>Snapshot enregistré avec succès :&#xA;&#xA;{0}</value>
   </data>
   <data name="SnapshotCreateError" xml:space="preserve">
-    <value>Impossible de créer le snapshot :\n\n{0}</value>
+    <value>Impossible de créer le snapshot :&#xA;&#xA;{0}</value>
   </data>
   <data name="SnapshotCreateErrorTitle" xml:space="preserve">
     <value>Erreur de création du snapshot</value>
