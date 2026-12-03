@@ -17,7 +17,9 @@
     <EmbeddedResource Include="cancel.png" />
     <EmbeddedResource Include="cancelb.png" />
     <EmbeddedResource Include="snapshot.png" />
-    <EmbeddedResource Include="snapshotb.png" />    
+    <EmbeddedResource Include="snapshotb.png" />
+    <EmbeddedResource Include="snapmanage.png" />
+    <EmbeddedResource Include="snapmanageb.png" />    
     <EmbeddedResource Include="settings.png" />
     <EmbeddedResource Include="reloadb.png" />
     <EmbeddedResource Include="select_allb.png" />
