@@ -1,0 +1,248 @@
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace CloseAllApps;
+
+internal sealed class SnapshotManagementForm : Form
+{
+    private readonly Func<string, string> getText;
+    private readonly AppSettings settings;
+    private readonly ListView snapshotsList = new();
+    private readonly Label statusLabel = new();
+    private readonly Button deleteButton = new();
+    private readonly Button restoreButton = new();
+    private readonly Button shortcutButton = new();
+    private readonly string theme;
+
+    internal SnapshotManagementForm(Func<string, string> getText, AppSettings settings)
+    {
+        this.getText = getText;
+        this.settings = settings;
+        theme = settings.Theme;
+        TopMost = settings.AlwaysOnTop;
+
+        Text = getText("SnapshotManageTitle");
+        Width = 760;
+        Height = 440;
+        MinimumSize = new Size(560, 300);
+        StartPosition = FormStartPosition.CenterParent;
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+
+        Label description = new()
+        {
+            Text = getText("SnapshotManageDescription"),
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Padding = new Padding(10, 10, 10, 8)
+        };
+
+        snapshotsList.Dock = DockStyle.Fill;
+        snapshotsList.View = View.Details;
+        snapshotsList.FullRowSelect = true;
+        snapshotsList.MultiSelect = false;
+        snapshotsList.HideSelection = false;
+        snapshotsList.Columns.Add(getText("SnapshotManageColumnName"), 390);
+        snapshotsList.Columns.Add(getText("SnapshotManageColumnDate"), 155);
+        snapshotsList.Columns.Add(getText("SnapshotManageColumnSize"), 90);
+        snapshotsList.SelectedIndexChanged += (_, _) => UpdateButtons();
+        snapshotsList.DoubleClick += (_, _) => { };
+
+        statusLabel.AutoSize = true;
+        statusLabel.Padding = new Padding(4, 8, 12, 8);
+
+        deleteButton.Text = getText("SnapshotManageDelete");
+        deleteButton.AutoSize = true;
+        deleteButton.Enabled = false;
+        deleteButton.Click += (_, _) => DeleteSelectedSnapshot();
+
+        restoreButton.Text = getText("SnapshotManageRestore");
+        restoreButton.AutoSize = true;
+        restoreButton.Enabled = false;
+
+        shortcutButton.Text = getText("SnapshotManageShortcut");
+        shortcutButton.AutoSize = true;
+        shortcutButton.Enabled = false;
+
+        Button cancelButton = new()
+        {
+            Text = getText("SnapshotClose"),
+            AutoSize = true,
+            DialogResult = DialogResult.Cancel
+        };
+        cancelButton.Click += (_, _) => Close();
+
+        ToolTip toolTip = new() { ShowAlways = true };
+        toolTip.SetToolTip(restoreButton, getText("SnapshotManageRestoreUnavailable"));
+        toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutUnavailable"));
+
+        FlowLayoutPanel buttons = new()
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = new Padding(4),
+            Margin = new Padding(0)
+        };
+        buttons.Controls.Add(deleteButton);
+        buttons.Controls.Add(restoreButton);
+        buttons.Controls.Add(shortcutButton);
+        buttons.Controls.Add(cancelButton);
+
+        Panel footer = new()
+        {
+            Dock = DockStyle.Fill,
+            Height = 48,
+            MinimumSize = new Size(0, 48),
+            MaximumSize = new Size(0, 48),
+            Padding = new Padding(6)
+        };
+        statusLabel.Dock = DockStyle.Left;
+        footer.Controls.Add(statusLabel);
+        footer.Controls.Add(buttons);
+
+        TableLayoutPanel layout = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.Controls.Add(description, 0, 0);
+        layout.Controls.Add(snapshotsList, 0, 1);
+        layout.Controls.Add(footer, 0, 2);
+        Controls.Add(layout);
+
+        ApplyTheme(description, footer, buttons);
+        AcceptButton = cancelButton;
+        CancelButton = cancelButton;
+        RefreshSnapshots();
+    }
+
+    private void RefreshSnapshots()
+    {
+        snapshotsList.BeginUpdate();
+        try
+        {
+            snapshotsList.Items.Clear();
+            Directory.CreateDirectory(SnapshotService.SnapshotFolder);
+
+            foreach (FileInfo file in new DirectoryInfo(SnapshotService.SnapshotFolder)
+                .EnumerateFiles("Snapshot_*.json")
+                .OrderByDescending(file => file.LastWriteTime))
+            {
+                ListViewItem item = new(file.Name) { Tag = file.FullName };
+                item.SubItems.Add(file.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss"));
+                item.SubItems.Add(FormatSize(file.Length));
+                item.ToolTipText = file.FullName;
+                snapshotsList.Items.Add(item);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotManageListError"), ex.Message),
+                getText("SnapshotManageErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+        finally
+        {
+            snapshotsList.EndUpdate();
+        }
+
+        statusLabel.Text = snapshotsList.Items.Count == 0
+            ? getText("SnapshotManageEmpty")
+            : string.Format(getText("SnapshotManageCount"), snapshotsList.Items.Count);
+        UpdateButtons();
+    }
+
+    private void UpdateButtons()
+    {
+        deleteButton.Enabled = snapshotsList.SelectedItems.Count > 0;
+        restoreButton.Enabled = false;
+        shortcutButton.Enabled = false;
+    }
+
+    private void DeleteSelectedSnapshot()
+    {
+        if (snapshotsList.SelectedItems.Count == 0)
+            return;
+
+        ListViewItem selected = snapshotsList.SelectedItems[0];
+        string path = selected.Tag?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            RefreshSnapshots();
+            return;
+        }
+
+        if (MessageBox.Show(
+            this,
+            string.Format(getText("SnapshotManageDeleteConfirm"), selected.Text),
+            getText("SnapshotManageDeleteTitle"),
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(path);
+            RefreshSnapshots();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotManageDeleteError"), ex.Message),
+                getText("SnapshotManageErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+
+    private static string FormatSize(long bytes) =>
+        bytes < 1024 ? $"{bytes} B" :
+        bytes < 1024 * 1024 ? $"{bytes / 1024d:0.0} KB" :
+        $"{bytes / (1024d * 1024d):0.0} MB";
+
+    private void ApplyTheme(Control description, Control footer, Control buttons)
+    {
+        bool white = string.Equals(theme, AppTheme.White, StringComparison.OrdinalIgnoreCase);
+        bool dark = string.Equals(theme, AppTheme.Dark, StringComparison.OrdinalIgnoreCase);
+        bool dracula = string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase);
+
+        Color formBack = white ? SystemColors.Control :
+            dark ? AppTheme.DarkBackColor :
+            dracula ? AppTheme.DraculaBackColor : Color.FromArgb(225, 225, 225);
+        Color formFore = white ? SystemColors.ControlText :
+            dark ? AppTheme.DarkForeColor :
+            dracula ? AppTheme.DraculaWindowColor : SystemColors.ControlText;
+        Color listBack = white ? SystemColors.Window :
+            dark ? AppTheme.DarkGridBackColor :
+            dracula ? AppTheme.DraculaBackColor : Color.FromArgb(227, 227, 227);
+        Color listFore = white ? SystemColors.WindowText : formFore;
+
+        BackColor = formBack;
+        ForeColor = formFore;
+        description.ForeColor = formFore;
+        footer.BackColor = formBack;
+        statusLabel.ForeColor = formFore;
+        snapshotsList.BackColor = listBack;
+        snapshotsList.ForeColor = listFore;
+        snapshotsList.BorderStyle = BorderStyle.FixedSingle;
+
+        foreach (Control control in buttons.Controls)
+        {
+            control.BackColor = formBack;
+            control.ForeColor = formFore;
+        }
+    }
+}
