@@ -23,6 +23,8 @@ internal static class SnapshotCandidateDiscovery
 {
     private sealed class ProcessRecord
     {
+        public ProcessRecord() { }
+
         public int ProcessId { get; set; }
         public string? Name { get; set; }
         public string? ExecutablePath { get; set; }
