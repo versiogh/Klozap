@@ -10,6 +10,7 @@ internal sealed record SnapshotDocument(
     List<SnapshotEntry> Entries);
 
 internal sealed record SnapshotEntry(
+    int ProcessId,
     string ProcessName,
     string WindowTitle,
     string? ExecutablePath,
@@ -42,6 +43,7 @@ internal static class SnapshotService
             throw new InvalidOperationException(AppStrings.Get("SnapshotNoSelection"));
 
         List<SnapshotEntry> entries = selected.Select(candidate => new SnapshotEntry(
+            candidate.ProcessId,
             candidate.ProcessName,
             candidate.WindowTitle,
             candidate.ExecutablePath,
@@ -64,8 +66,7 @@ internal static class SnapshotService
 
         Directory.CreateDirectory(SnapshotFolder);
 
-        string fileName = $"Snapshot-{snapshot.CreatedAt:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
-        fileName = fileName[..Math.Min(fileName.Length, 36)] + ".json";
+        string fileName = $"Snapshot-{snapshot.CreatedAt:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json";
         string destination = Path.Combine(SnapshotFolder, fileName);
         string temporary = destination + ".tmp";
 
