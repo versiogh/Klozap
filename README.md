@@ -1,4 +1,12 @@
-# Klozap
+﻿# Klozap
+
+<p align="center">
+  <img src="docs/images/klozap-icon.png" width="96" alt="Klozap icon">
+</p>
+
+<p align="center">
+  <img src="docs/images/klozap-screenshot.png" width="634" alt="Klozap interface">
+</p>
 
 Klozap is a lightweight Windows utility for reviewing and closing application windows.
 
