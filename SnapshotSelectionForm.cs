@@ -7,16 +7,19 @@ internal sealed class SnapshotSelectionForm : Form
 {
     private readonly Func<string, string> getText;
     private readonly IReadOnlyList<SnapshotCandidate> candidates;
+    private readonly string theme;
     private readonly DataGridView grid = new();
     private readonly Label statusLabel = new();
     private bool updatingChecks;
 
     internal SnapshotSelectionForm(
         IReadOnlyList<SnapshotCandidate> candidates,
-        Func<string, string> getText)
+        Func<string, string> getText,
+        string theme)
     {
         this.getText = getText;
         this.candidates = candidates;
+        this.theme = theme;
 
         Text = getText("SnapshotSelectionTitle");
         Width = 1120;
@@ -171,7 +174,7 @@ internal sealed class SnapshotSelectionForm : Form
             Size = new Size(36, 32),
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
-            Image = LoadSnapshotIcon("select_all.png"),
+            Image = LoadSnapshotIcon(IsDarkTheme ? "select_allb.png" : "select_all.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
             AccessibleName = getText("SnapshotSelectAll")
         };
@@ -182,7 +185,7 @@ internal sealed class SnapshotSelectionForm : Form
             Size = new Size(36, 32),
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
-            Image = LoadSnapshotIcon("select_none.png"),
+            Image = LoadSnapshotIcon(IsDarkTheme ? "select_noneb.png" : "select_none.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
             AccessibleName = getText("SnapshotDeselectAll")
         };
@@ -193,7 +196,7 @@ internal sealed class SnapshotSelectionForm : Form
             Size = new Size(36, 32),
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
-            Image = LoadSnapshotIcon("snapshot.png"),
+            Image = LoadSnapshotIcon(IsDarkTheme ? "snapshotb.png" : "snapshot.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
             AccessibleName = getText("SnapshotCopyPaths")
         };
@@ -204,7 +207,7 @@ internal sealed class SnapshotSelectionForm : Form
             Size = new Size(36, 32),
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
-            Image = LoadSnapshotIcon("close.png"),
+            Image = LoadSnapshotIcon("cancel.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
             AccessibleName = getText("SnapshotClose"),
             DialogResult = DialogResult.Cancel
@@ -229,13 +232,12 @@ internal sealed class SnapshotSelectionForm : Form
 
         FlowLayoutPanel buttons = new()
         {
-            Dock = DockStyle.Fill,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
+            WrapContents = false,
             Padding = new Padding(4),
-            Margin = new Padding(0),
-            BackColor = Color.FromArgb(225, 225, 225)
+            Margin = new Padding(0)
         };
 
         buttons.Controls.Add(selectAllButton);
@@ -255,21 +257,31 @@ internal sealed class SnapshotSelectionForm : Form
         layout.Controls.Add(description, 0, 0);
         layout.Controls.Add(grid, 0, 1);
 
-        FlowLayoutPanel footer = new()
+        Panel footer = new()
         {
             Dock = DockStyle.Fill,
-            AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Padding = new Padding(6),
-            BackColor = Color.FromArgb(225, 225, 225)
+            Padding = new Padding(6)
         };
 
+        statusLabel.Dock = DockStyle.Left;
         footer.Controls.Add(statusLabel);
         footer.Controls.Add(buttons);
+
+        void PositionToolbar()
+        {
+            buttons.Left = Math.Max(statusLabel.Right + 16, (footer.ClientSize.Width - buttons.Width) / 2);
+            buttons.Top = Math.Max(0, (footer.ClientSize.Height - buttons.Height) / 2);
+        }
+
+        footer.Resize += (_, _) => PositionToolbar();
+        buttons.SizeChanged += (_, _) => PositionToolbar();
+        statusLabel.SizeChanged += (_, _) => PositionToolbar();
+
         layout.Controls.Add(footer, 0, 2);
 
         Controls.Add(layout);
+        ApplySnapshotTheme(footer);
+        PositionToolbar();
         AcceptButton = copyButton;
         CancelButton = closeButton;
 
@@ -284,6 +296,101 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+    }
+
+    private bool IsDarkTheme =>
+        string.Equals(theme, AppTheme.Dark, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase);
+
+    private void ApplySnapshotTheme(Control footer)
+    {
+        Color formBack;
+        Color formFore;
+        Color gridBack;
+        Color cellBack;
+        Color cellFore;
+        Color selectionBack;
+        Color selectionFore;
+        bool useVisualHeaders;
+
+        if (string.Equals(theme, AppTheme.White, StringComparison.OrdinalIgnoreCase))
+        {
+            formBack = SystemColors.Control;
+            formFore = SystemColors.ControlText;
+            gridBack = SystemColors.Window;
+            cellBack = SystemColors.Window;
+            cellFore = SystemColors.WindowText;
+            selectionBack = SystemColors.Highlight;
+            selectionFore = SystemColors.HighlightText;
+            useVisualHeaders = true;
+        }
+        else if (string.Equals(theme, AppTheme.Dark, StringComparison.OrdinalIgnoreCase))
+        {
+            formBack = AppTheme.DarkBackColor;
+            formFore = AppTheme.DarkForeColor;
+            gridBack = AppTheme.DarkBackColor;
+            cellBack = AppTheme.DarkGridBackColor;
+            cellFore = AppTheme.DarkForeColor;
+            selectionBack = AppTheme.DarkSelectionBackColor;
+            selectionFore = AppTheme.DarkForeColor;
+            useVisualHeaders = false;
+        }
+        else if (string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase))
+        {
+            formBack = AppTheme.DraculaBackColor;
+            formFore = AppTheme.DraculaForeColor;
+            gridBack = AppTheme.DraculaBackColor;
+            cellBack = AppTheme.DraculaBackColor;
+            cellFore = AppTheme.DraculaWindowColor;
+            selectionBack = AppTheme.DraculaSelectionColor;
+            selectionFore = AppTheme.DraculaBackColor;
+            useVisualHeaders = false;
+        }
+        else
+        {
+            formBack = Color.FromArgb(225, 225, 225);
+            formFore = SystemColors.ControlText;
+            gridBack = Color.FromArgb(235, 235, 235);
+            cellBack = Color.FromArgb(227, 227, 227);
+            cellFore = SystemColors.ControlText;
+            selectionBack = Color.FromArgb(188, 220, 244);
+            selectionFore = SystemColors.ControlText;
+            useVisualHeaders = false;
+        }
+
+        BackColor = formBack;
+        ForeColor = formFore;
+        footer.BackColor = formBack;
+        statusLabel.ForeColor = formFore;
+
+        grid.BackgroundColor = gridBack;
+        grid.DefaultCellStyle.BackColor = cellBack;
+        grid.DefaultCellStyle.ForeColor = cellFore;
+        grid.DefaultCellStyle.SelectionBackColor = selectionBack;
+        grid.DefaultCellStyle.SelectionForeColor = selectionFore;
+        grid.EnableHeadersVisualStyles = useVisualHeaders;
+
+        if (!useVisualHeaders)
+        {
+            grid.ColumnHeadersDefaultCellStyle.BackColor = formBack;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = formFore;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = formBack;
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = formFore;
+        }
+
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.Tag is SnapshotCandidateKind)
+            {
+                row.DefaultCellStyle.BackColor = formBack;
+                row.DefaultCellStyle.ForeColor = formFore;
+                row.DefaultCellStyle.SelectionBackColor = formBack;
+                row.DefaultCellStyle.SelectionForeColor = formFore;
+            }
+        }
+
+        foreach (Control control in footer.Controls)
+            control.BackColor = formBack;
     }
 
     private static Image LoadSnapshotIcon(string fileName)
