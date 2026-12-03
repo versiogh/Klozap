@@ -437,4 +437,7 @@
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Attention : ce processus possède aussi des documents identifiés dans la liste. Les documents sans chemin détectable ne seront pas récupérés par Snapshot. Sauvegarde-les séparément si tu souhaites pouvoir les retrouver.</value>
   </data>
+  <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
+    <value>Coche ou décoche tous les éléments de ce groupe</value>
+  </data>
 </root>
