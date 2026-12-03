@@ -326,8 +326,8 @@
   <data name="TooltipSettings" xml:space="preserve">
     <value>Paramètres</value>
   </data>
-  <data name="MenuOpenSnapshot" xml:space="preserve">
-    <value>Ouvrir Snapshot…</value>
+  <data name="MenuSnapshot" xml:space="preserve">
+    <value>Snapshot…</value>
   </data>
   <data name="MenuTheme" xml:space="preserve">
     <value>Thème</value>
