@@ -46,6 +46,7 @@ internal sealed class SnapshotSelectionForm : Form
         grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
         grid.BackgroundColor = Color.FromArgb(235, 235, 235);
         grid.DefaultCellStyle.BackColor = Color.FromArgb(227, 227, 227);
+        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(240, 240, 240);
         grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(188, 220, 244);
         grid.DefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
         grid.CellBorderStyle = DataGridViewCellBorderStyle.None;
@@ -146,6 +147,16 @@ internal sealed class SnapshotSelectionForm : Form
             }
         }
 
+        grid.RowPostPaint += (_, e) =>
+        {
+            if (e.RowIndex < 0 || grid.Rows[e.RowIndex].Tag is not SnapshotCandidateKind)
+                return;
+
+            using Pen separatorPen = new(grid.GridColor);
+            int y = e.RowBounds.Bottom - 1;
+            e.Graphics.DrawLine(separatorPen, e.RowBounds.Left, y, e.RowBounds.Right, y);
+        };
+
         grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
             if (grid.IsCurrentCellDirty)
@@ -190,6 +201,17 @@ internal sealed class SnapshotSelectionForm : Form
             AccessibleName = getText("SnapshotDeselectAll")
         };
 
+        Button invertButton = new()
+        {
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon(IsDarkTheme ? "invertb.png" : "invert.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotInvertSelection")
+        };
+
         Button copyButton = new()
         {
             AutoSize = false,
@@ -198,7 +220,7 @@ internal sealed class SnapshotSelectionForm : Form
             FlatAppearance = { BorderSize = 0 },
             Image = LoadSnapshotIcon(IsDarkTheme ? "snapshotb.png" : "snapshot.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
-            AccessibleName = getText("SnapshotCopyPaths")
+            AccessibleName = getText("Snapshot")
         };
 
         Button closeButton = new()
@@ -215,7 +237,8 @@ internal sealed class SnapshotSelectionForm : Form
 
         selectAllButton.Click += (_, _) => SetAllChecked(true);
         deselectAllButton.Click += (_, _) => SetAllChecked(false);
-        copyButton.Click += (_, _) => CopySelectedPaths();
+        invertButton.Click += (_, _) => InvertSelection();
+        copyButton.Click += (_, _) => ConfirmSnapshotAction();
         closeButton.Click += (_, _) => Close();
 
         statusLabel.AutoSize = true;
@@ -227,7 +250,8 @@ internal sealed class SnapshotSelectionForm : Form
         };
         buttonToolTip.SetToolTip(selectAllButton, getText("SnapshotSelectAll"));
         buttonToolTip.SetToolTip(deselectAllButton, getText("SnapshotDeselectAll"));
-        buttonToolTip.SetToolTip(copyButton, getText("SnapshotCopyPaths"));
+        buttonToolTip.SetToolTip(invertButton, getText("SnapshotInvertSelection"));
+        buttonToolTip.SetToolTip(copyButton, getText("Snapshot"));
         buttonToolTip.SetToolTip(closeButton, getText("SnapshotClose"));
 
         FlowLayoutPanel buttons = new()
@@ -242,6 +266,7 @@ internal sealed class SnapshotSelectionForm : Form
 
         buttons.Controls.Add(selectAllButton);
         buttons.Controls.Add(deselectAllButton);
+        buttons.Controls.Add(invertButton);
         buttons.Controls.Add(copyButton);
         buttons.Controls.Add(closeButton);
 
@@ -389,6 +414,20 @@ internal sealed class SnapshotSelectionForm : Form
         grid.DefaultCellStyle.SelectionBackColor = selectionBack;
         grid.DefaultCellStyle.SelectionForeColor = selectionFore;
         grid.EnableHeadersVisualStyles = useVisualHeaders;
+        grid.AlternatingRowsDefaultCellStyle.BackColor = theme switch
+        {
+            var value when string.Equals(value, AppTheme.Dark, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(52, 55, 60),
+            var value when string.Equals(value, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(48, 50, 62),
+            var value when string.Equals(value, AppTheme.White, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(245, 245, 245),
+            _ => Color.FromArgb(240, 240, 240)
+        };
+        grid.GridColor = theme switch
+        {
+            var value when string.Equals(value, AppTheme.Dark, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(90, 90, 90),
+            var value when string.Equals(value, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(80, 82, 100),
+            var value when string.Equals(value, AppTheme.White, StringComparison.OrdinalIgnoreCase) => Color.FromArgb(190, 190, 190),
+            _ => Color.FromArgb(190, 190, 190)
+        };
 
         if (!useVisualHeaders)
         {
@@ -513,6 +552,42 @@ internal sealed class SnapshotSelectionForm : Form
         {
             updatingChecks = false;
         }
+    }
+
+    private void InvertSelection()
+    {
+        updatingChecks = true;
+        try
+        {
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.Tag is SnapshotCandidate)
+                    row.Cells["Include"].Value = !(row.Cells["Include"].Value is bool selected && selected);
+            }
+        }
+        finally
+        {
+            updatingChecks = false;
+        }
+
+        UpdateGroupCheckboxes();
+        UpdateStatus(candidates.Count);
+    }
+
+    private void ConfirmSnapshotAction()
+    {
+        if (MessageBox.Show(
+            this,
+            getText("SnapshotConfirmMessage"),
+            getText("SnapshotConfirmTitle"),
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        {
+            return;
+        }
+
+        CopySelectedPaths();
     }
 
     private void CopySelectedPaths()
