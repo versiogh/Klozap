@@ -691,13 +691,27 @@ internal sealed class SnapshotSelectionForm : Form
             return;
         }
 
-        List<SnapshotCandidate> selectedApplications = grid.Rows
+        List<SnapshotCandidate> selectedCandidates = grid.Rows
             .Cast<DataGridViewRow>()
             .Where(row =>
                 row.Tag is SnapshotCandidate &&
                 row.Cells["Include"].Value is bool selected &&
                 selected)
             .Select(row => (SnapshotCandidate)row.Tag!)
+            .ToList();
+
+        if (selectedCandidates.Count == 0)
+        {
+            MessageBox.Show(
+                this,
+                getText("SnapshotNoSelection"),
+                getText("SnapshotSelectionTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            return;
+        }
+
+        List<SnapshotCandidate> selectedApplications = selectedCandidates
             .Where(candidate => candidate.Kind == SnapshotCandidateKind.Application)
             .ToList();
 
@@ -723,12 +737,25 @@ internal sealed class SnapshotSelectionForm : Form
             }
         }
 
-        MessageBox.Show(
-            this,
-            getText("SnapshotNotImplemented"),
-            getText("SnapshotSelectionTitle"),
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Information);
+        try
+        {
+            string snapshotPath = SnapshotService.Create(selectedCandidates);
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotCreated"), snapshotPath),
+                getText("SnapshotSelectionTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotCreateError"), ex.Message),
+                getText("SnapshotCreateErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
     }
 
     private void CopySelectedPaths()
