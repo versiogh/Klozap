@@ -285,7 +285,7 @@ internal sealed class SnapshotSelectionForm : Form
         Controls.Add(layout);
         ApplySnapshotTheme(footer);
         PositionToolbar();
-        Shown += (_, _) => FitHeightToRows(description, footer);
+        Shown += (_, _) => FitHeightToRows();
         AcceptButton = copyButton;
         CancelButton = closeButton;
 
@@ -302,7 +302,7 @@ internal sealed class SnapshotSelectionForm : Form
         }
     }
 
-    private void FitHeightToRows(Control description, Control footer)
+    private void FitHeightToRows()
     {
         int nonGridClientHeight = ClientSize.Height - grid.Height;
         int desiredGridHeight = grid.ColumnHeadersHeight
