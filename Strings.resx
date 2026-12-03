@@ -375,7 +375,7 @@
     <value>Sélection des documents — Snapshot</value>
   </data>
   <data name="SnapshotSelectionDescription" xml:space="preserve">
-    <value>Coche les documents identifiés et les applications à inclure dans ton Snapshot. Les applications sans chemin de document exploitable sont regroupées séparément. Aucun Snapshot n’est encore enregistré.</value>
+    <value>Cochez les éléments à inclure dans le Snapshot.</value>
   </data>
   <data name="SnapshotColumnInclude" xml:space="preserve">
     <value>Inclure</value>
@@ -432,10 +432,13 @@
     <value>Limites de la restauration Snapshot</value>
   </data>
 <data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
-    <value>Pour les applications sans chemin de document identifié, Klozap peut relancer l’application, mais ne peut pas restaurer lui-même les documents, pages ou contenus précédemment ouverts. Certaines applications, comme Firefox, SumatraPDF ou Windows Terminal, peuvent restaurer leur propre session selon leur configuration. Dans les autres cas, l’application sera lancée sans que son contenu précédent soit restauré.</value>
+    <value>Pour les applications sans chemin de document identifié, Klozap peut relancer l’application mais ne peut pas restaurer les documents (pages ou contenus).
+Certaines applications peuvent cependant restaurer leur propre session selon leur configuration.
+Dans les autres cas, l’application sera lancée sans que son contenu précédent soit restauré.</value>
   </data>
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
-    <value>Attention : ce processus possède aussi des documents identifiés dans la liste. Les documents sans chemin détectable ne seront pas récupérés par Snapshot. Sauvegarde-les séparément si tu souhaites pouvoir les retrouver.</value>
+    <value>Attention : les documents sans chemin détectable ne seront pas récupérés par Klozap.
+Néanmoins, comme ce processus possède aussi des documents identifiés, vous pouvez sauvegarder ceux-ci si vous souhaitez les restaurer.</value>
   </data>
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Coche ou décoche tous les éléments de ce groupe</value>
