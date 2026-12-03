@@ -531,7 +531,6 @@ internal sealed class SnapshotSelectionForm : Form
                 row.DefaultCellStyle.SelectionForeColor = string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase)
                     ? AppTheme.DraculaBackColor
                     : formFore;
-                row.DefaultCellStyle.Font = new Font(grid.Font, FontStyle.Bold);
             }
         }
 
