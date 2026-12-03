@@ -409,7 +409,7 @@
     <value>No document or launchable application was found among eligible windows.</value>
   </data>
   <data name="SnapshotNoSelection" xml:space="preserve">
-    <value>Select at least one document.</value>
+    <value>Select at least one item.</value>
   </data>
   <data name="SnapshotPathsCopied" xml:space="preserve">
     <value>{0} path(s) copied to the clipboard.</value>
