@@ -6,6 +6,7 @@ namespace CloseAllApps;
 internal sealed class SnapshotSelectionForm : Form
 {
     private readonly Func<string, string> getText;
+    private readonly IReadOnlyList<SnapshotCandidate> candidates;
     private readonly DataGridView grid = new();
     private readonly Label statusLabel = new();
 
@@ -14,6 +15,7 @@ internal sealed class SnapshotSelectionForm : Form
         Func<string, string> getText)
     {
         this.getText = getText;
+        this.candidates = candidates;
 
         Text = getText("SnapshotSelectionTitle");
         Width = 1120;
@@ -269,6 +271,48 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
             return;
+        }
+
+        List<SnapshotCandidate> selectedCandidates = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Where(row =>
+                row.Tag is SnapshotCandidate &&
+                row.Cells["Include"].Value is bool selected &&
+                selected)
+            .Select(row => (SnapshotCandidate)row.Tag!)
+            .ToList();
+
+        List<SnapshotCandidate> selectedApplications = selectedCandidates
+            .Where(candidate => candidate.Kind == SnapshotCandidateKind.Application)
+            .ToList();
+
+        if (selectedApplications.Count > 0)
+        {
+            string warning = getText("SnapshotApplicationRestoreWarning");
+
+            bool hasOtherIdentifiedDocuments = selectedApplications.Any(application =>
+                candidates.Any(candidate =>
+                    candidate.Kind == SnapshotCandidateKind.Document &&
+                    string.Equals(
+                        candidate.ProcessName,
+                        application.ProcessName,
+                        StringComparison.OrdinalIgnoreCase)));
+
+            if (hasOtherIdentifiedDocuments)
+            {
+                warning += Environment.NewLine + Environment.NewLine
+                    + getText("SnapshotUnidentifiedDocumentWarning");
+            }
+
+            DialogResult result = MessageBox.Show(
+                this,
+                warning,
+                getText("SnapshotRestoreWarningTitle"),
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Warning);
+
+            if (result != DialogResult.OK)
+                return;
         }
 
         Clipboard.SetText(string.Join(Environment.NewLine, paths));
