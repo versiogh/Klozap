@@ -806,6 +806,19 @@ public sealed class MainForm : Form
 		
 		settingsContextMenu.Items.Add(alwaysOnTopMenuItem);
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		// Snapshot
+		var snapshotMenuItem = new ToolStripMenuItem(
+		    AppStrings.Get("MenuOpenSnapshot"));
+
+		snapshotMenuItem.Click += (_, _) =>
+		{
+		    BeginInvoke(new Action(() =>
+		    {
+		        RunSnapshotSelection(settings);
+		        ClearButtonFocus();
+		    }));
+		};
+
 		settingsContextMenu.Items.Add(quickCloseShortcutItem);
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
 		settingsContextMenu.Items.Add(helpMenuItem);
