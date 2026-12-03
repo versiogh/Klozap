@@ -415,7 +415,7 @@
     <value>{0} path(s) copied to the clipboard.</value>
   </data>
   <data name="SnapshotSelectedCount" xml:space="preserve">
-    <value>{0} selected out of {1}</value>
+    <value>{0} item(s) selected out of {1}</value>
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Unable to retrieve document paths.</value>
@@ -439,7 +439,7 @@ Otherwise, the application will launch without restoring its previous content.</
   </data>
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Warning: documents without a detectable path will not be recovered by Klozap.
-However, since this process also has identified documents, you can back those up if you want to restore them.</value>
+For processes that also have identified documents, you can back up those documents if you want to restore them.</value>
   </data>
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Check or uncheck all items in this group</value>
