@@ -398,6 +398,21 @@
   <data name="SnapshotDeselectAll" xml:space="preserve">
     <value>Tout désélectionner</value>
   </data>
+  <data name="SnapshotInvertSelection" xml:space="preserve">
+    <value>Inverser la sélection</value>
+  </data>
+  <data name="Snapshot" xml:space="preserve">
+    <value>Snapshot</value>
+  </data>
+  <data name="SnapshotConfirmTitle" xml:space="preserve">
+    <value>Confirmation du Snapshot</value>
+  </data>
+  <data name="SnapshotConfirmMessage" xml:space="preserve">
+    <value>Voulez-vous sauvegarder ce Snapshot ?</value>
+  </data>
+  <data name="SnapshotNotImplemented" xml:space="preserve">
+    <value>La création du Snapshot sera disponible à l'étape suivante.</value>
+  </data>
   <data name="SnapshotCopyPaths" xml:space="preserve">
     <value>Copier les chemins sélectionnés</value>
   </data>
