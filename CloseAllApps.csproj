@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ApplicationIcon>closeallapps.ico</ApplicationIcon>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="reload.png" />
+    <EmbeddedResource Include="select_all.png" />
+    <EmbeddedResource Include="select_none.png" />
+    <EmbeddedResource Include="invert.png" />
+    <EmbeddedResource Include="exclude.png" />
+    <EmbeddedResource Include="close.png" />    
+    <EmbeddedResource Include="settings.png" />
+    <EmbeddedResource Include="reloadb.png" />
+    <EmbeddedResource Include="select_allb.png" />
+    <EmbeddedResource Include="select_noneb.png" />
+    <EmbeddedResource Include="invertb.png" />
+    <EmbeddedResource Include="excludeb.png" />
+    <EmbeddedResource Include="settingsb.png" />
+    <EmbeddedResource Include="closeall.ico" />    
+    <EmbeddedResource Include="klozap.png" />
+  </ItemGroup>
+</Project>

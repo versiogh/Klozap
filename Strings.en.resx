@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TooltipRefresh" xml:space="preserve">
+    <value>Refresh the list</value>
+  </data>
+  <data name="TooltipSelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="TooltipDeselectAll" xml:space="preserve">
+    <value>Deselect all</value>
+  </data>
+  <data name="TooltipInvertSelection" xml:space="preserve">
+    <value>Invert selection</value>
+  </data>
+  <data name="TooltipExclusions" xml:space="preserve">
+    <value>Manage exclusions</value>
+  </data>
+  <data name="TooltipClose" xml:space="preserve">
+    <value>Close selected windows</value>
+  </data>
+  <data name="TooltipLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="TooltipHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="TooltipAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="LanguageFrench" xml:space="preserve">
+    <value>French</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>  
+  <data name="LanguageRestartRequired" xml:space="preserve">
+    <value>English will be used the next time Klozap starts.</value>
+  </data>
+  <data name="ColumnProcess" xml:space="preserve">
+    <value>Process</value>
+  </data>
+  <data name="TooltipColumnProcess" xml:space="preserve">
+    <value>Show or hide the Process column</value>
+  </data>
+  <data name="ColumnPid" xml:space="preserve">
+    <value>PID</value>
+  </data>
+  <data name="TooltipColumnPid" xml:space="preserve">
+    <value>Show or hide the PID column</value>
+  </data>
+  <data name="ColumnApp" xml:space="preserve">
+    <value>Application(s)</value>
+  </data>
+  <data name="ColumnProcessHeader" xml:space="preserve">
+    <value>Process</value>
+  </data>
+  <data name="ColumnClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="InfoWindowCount" xml:space="preserve">
+    <value>{0} window(s) listed in {1} group(s).</value>
+  </data>
+  <data name="StartupErrorTitle" xml:space="preserve">
+    <value>Error starting {0}</value>
+  </data>
+  <data name="WindowInfoTitle" xml:space="preserve">
+    <value>Information: {0}</value>
+  </data>
+  <data name="WindowInfoWindowTitle" xml:space="preserve">
+    <value>Title: {0}</value>
+  </data>
+  <data name="WindowInfoProcess" xml:space="preserve">
+    <value>Process: {0}</value>
+  </data>
+  <data name="WindowInfoPid" xml:space="preserve">
+    <value>PID: {0}</value>
+  </data>
+  <data name="WindowInfoHandle" xml:space="preserve">
+    <value>Handle: 0x{0:X}</value>
+  </data>
+  <data name="WindowInfoValid" xml:space="preserve">
+    <value>Valid window: {0}</value>
+  </data>
+  <data name="WindowInfoVisible" xml:space="preserve">
+    <value>Visible: {0}</value>
+  </data>
+  <data name="WindowInfoMinimized" xml:space="preserve">
+    <value>Minimized: {0}</value>
+  </data>
+  <data name="WindowInfoClass" xml:space="preserve">
+    <value>Windows class: {0}</value>
+  </data>
+  <data name="ConfirmProcessExclusion" xml:space="preserve">
+    <value>Excluding the process “{0}.exe” will hide all its windows from the list. Do you want to continue?</value>
+  </data>
+  <data name="ConfirmExclusionTitle" xml:space="preserve">
+    <value>Confirm exclusion</value>
+  </data>
+  <data name="ExclusionSaveError" xml:space="preserve">
+    <value>The exclusion could not be saved.\n\n{0}</value>
+  </data>
+  <data name="ExclusionErrorTitle" xml:space="preserve">
+    <value>Exclusion error</value>
+  </data>
+  <data name="DuplicateWindowTitleWarning" xml:space="preserve">
+    <value>Several windows belonging to process “{0}” have the same title:\n\n“{1}”\n\nExcluding this title will hide all these windows from the list.\n\nDo you want to continue?</value>
+  </data>
+  <data name="DuplicateWindowTitleWarningTitle" xml:space="preserve">
+    <value>Warning: shared title</value>
+  </data>
+  <data name="ConfirmWindowExclusion" xml:space="preserve">
+    <value>Do you want to exclude this window?\n\n“{0}”</value>
+  </data>
+  <data name="SelectAtLeastOneWindow" xml:space="preserve">
+    <value>Select at least one window.</value>
+  </data>  
+  <data name="ProcessWindowsNotFound" xml:space="preserve">
+    <value>No windows found for this process.</value>
+  </data>
+  <data name="ProcessWindowsTitle" xml:space="preserve">
+    <value>Windows for process: {0}</value>
+  </data>
+  <data name="ProcessWindowTitle" xml:space="preserve">
+    <value>Title: {0}</value>
+  </data>
+  <data name="ProcessWindowNoTitle" xml:space="preserve">
+    <value>(untitled)</value>
+  </data>
+  <data name="ProcessWindowHandle" xml:space="preserve">
+    <value>Handle: 0x{0:X}</value>
+  </data>
+  <data name="ProcessWindowClass" xml:space="preserve">
+    <value>Class: {0}</value>
+  </data>
+  <data name="ProcessWindowVisible" xml:space="preserve">
+    <value>Visible: {0}</value>
+  </data>
+  <data name="ProcessWindowMinimized" xml:space="preserve">
+    <value>Minimized: {0}</value>
+  </data>
+  <data name="MenuExcludeProcess" xml:space="preserve">
+    <value>Exclude process</value>
+  </data>
+  <data name="MenuExcludeTitle" xml:space="preserve">
+    <value>Exclude title</value>
+  </data>
+  <data name="MenuShowWindow" xml:space="preserve">
+    <value>Show window</value>
+  </data>
+  <data name="MenuWindowInfo" xml:space="preserve">
+    <value>Window information</value>
+  </data>
+  <data name="MenuProcessWindows" xml:space="preserve">
+    <value>Process windows</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About {0}</value>
+  </data>
+  <data name="AboutVersion" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="AboutDescription" xml:space="preserve">
+    <value>Windows utility for closing windows</value>
+  </data>
+  <data name="AboutBuildDate" xml:space="preserve">
+    <value>Build date: {0}</value>
+  </data>
+  <data name="AboutLicense" xml:space="preserve">
+    <value>MIT License</value>
+  </data>
+  <data name="AboutLicenseMessage" xml:space="preserve">
+    <value>Klozap is intended to be released under the MIT License.</value>
+  </data>
+  <data name="AboutLicenseTitle" xml:space="preserve">
+    <value>License — {0}</value>
+  </data>
+  <data name="ButtonClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="HelpTitle" xml:space="preserve">
+    <value>Help — {0}</value>
+  </data>
+  <data name="ButtonOK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="HelpWindowListHeading" xml:space="preserve">
+    <value>Window list</value>
+  </data>
+  <data name="HelpWindowListText" xml:space="preserve">
+    <value>Klozap groups windows by process. Right-click a group or a window to access the available actions.</value>
+  </data>
+  <data name="HelpExclusionsHeading" xml:space="preserve">
+    <value>Exclusions</value>
+  </data>
+  <data name="HelpExcludeProcessHeading" xml:space="preserve">
+    <value>Exclude process</value>
+  </data>
+  <data name="HelpExcludeProcessText" xml:space="preserve">
+    <value>Hides all windows belonging to the process from the list.</value>
+  </data>
+  <data name="HelpExcludeTitleHeading" xml:space="preserve">
+    <value>Exclude title</value>
+  </data>
+  <data name="HelpExcludeTitleText" xml:space="preserve">
+    <value>Hides all windows with exactly the same title. If several windows share this title, they will all be hidden.</value>
+  </data>
+  <data name="HelpExclusionsPersistenceText" xml:space="preserve">
+    <value>Confirmation is requested before saving. Exclusions are retained for future uses of Klozap.</value>
+  </data>
+  <data name="HelpContextMenuHeading" xml:space="preserve">
+    <value>Context menu</value>
+  </data>
+  <data name="HelpShowHeading" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="HelpShowText" xml:space="preserve">
+    <value>Asks Windows to restore the window and bring it to the foreground.</value>
+  </data>
+  <data name="HelpInformationHeading" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="HelpInformationText" xml:space="preserve">
+    <value>Displays the title, process, process ID, handle, Windows class, and window state.</value>
+  </data>
+  <data name="HelpProcessWindowsHeading" xml:space="preserve">
+    <value>Process windows</value>
+  </data>
+  <data name="HelpProcessWindowsText" xml:space="preserve">
+    <value>Lists the windows associated with the process, including their titles, handles, classes, and states.</value>
+  </data>
+  <data name="HelpShowLimitHeading" xml:space="preserve">
+    <value>Limitations of the Show function</value>
+  </data>
+  <data name="HelpShowLimitText" xml:space="preserve">
+    <value>Windows may refuse to bring a window to the foreground. Klozap checks that the window still exists, is visible, and is no longer minimized. However, because this check is not always reliable, Klozap does not display a failure message: a window may have been displayed successfully even if the check does not confirm it.</value>
+  </data>
+  <data name="HelpKeyboardFocusText" xml:space="preserve">
+    <value>The window may nevertheless fail to receive keyboard focus, even if it appears in the foreground.</value>
+  </data>
+  <data name="ExclusionsTitle" xml:space="preserve">
+    <value>Exclusions — Klozap</value>
+  </data>
+  <data name="ExclusionsTitlesTab" xml:space="preserve">
+    <value>Window titles</value>
+  </data>
+  <data name="ExclusionsProcessesTab" xml:space="preserve">
+    <value>Process names</value>
+  </data>
+  <data name="ButtonAdd" xml:space="preserve">
+    <value>Add…</value>
+  </data>
+  <data name="ButtonEdit" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="ButtonRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ButtonValidate" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ExclusionsAddProcessTitle" xml:space="preserve">
+    <value>Add a process name</value>
+  </data>
+  <data name="ExclusionsAddWindowTitle" xml:space="preserve">
+    <value>Add a window title</value>
+  </data>
+  <data name="ExclusionsEditProcessTitle" xml:space="preserve">
+    <value>Edit process name</value>
+  </data>
+  <data name="ExclusionsEditWindowTitle" xml:space="preserve">
+    <value>Edit window title</value>
+  </data>
+  <data name="ExclusionsDuplicateMessage" xml:space="preserve">
+    <value>This exclusion already exists.</value>
+  </data>
+  <data name="SettingsSaveError" xml:space="preserve">
+    <value>Unable to save application settings.</value>
+  </data>
+  <data name="ExclusionValueEmpty" xml:space="preserve">
+    <value>The exclusion value is empty.</value>
+  </data>
+  <data name="MissingResourceError" xml:space="preserve">
+    <value>Resource not found: {0}</value>
+  </data>
+  <data name="BooleanTrue" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="BooleanFalse" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Font size:</value>
+  </data>
+  <data name="ButtonYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="ButtonNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="LanguageRestartPrompt" xml:space="preserve">
+    <value>The language has changed. Do you want to restart Klozap now?</value>
+  </data>
+  <data name="MenuLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="MenuFontSize" xml:space="preserve">
+    <value>Font size</value>
+  </data>
+    <data name="MenuAlwaysOnTop" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="TooltipSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="MenuTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeWhite" xml:space="preserve">
+    <value>White</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="MenuHelp" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+    <data name="MenuCreateQuickCloseShortcut" xml:space="preserve">
+    <value>Create quick-close shortcut</value>
+  </data>
+  <data name="ShortcutSaveTitle" xml:space="preserve">
+    <value>Create quick-close shortcut</value>
+  </data>
+  <data name="ShortcutOverwritePrompt" xml:space="preserve">
+    <value>This file already exists. Do you want to replace it?</value>
+  </data>
+  <data name="ShortcutCreated" xml:space="preserve">
+    <value>The shortcut was created successfully.</value>
+  </data>
+  <data name="ShortcutCreateError" xml:space="preserve">
+    <value>Unable to create the shortcut:\n\n{0}</value>
+  </data>
+  <data name="ShortcutErrorTitle" xml:space="preserve">
+    <value>Shortcut creation error</value>
+  </data> 
+  <data name="HelpQuickCloseShortcutHeading" xml:space="preserve">
+    <value>Create a quick-close shortcut</value>
+  </data>
+  <data name="HelpQuickCloseShortcutText" xml:space="preserve">
+    <value>This feature creates a desktop shortcut that lets you close eligible windows without opening the Klozap interface. Confirmation is requested before closing the windows.</value>
+  </data>
+  <data name="ThemeDracula" xml:space="preserve">
+    <value>Dracula</value>
+  </data>
+</root>

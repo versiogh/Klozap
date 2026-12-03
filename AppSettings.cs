@@ -1,0 +1,70 @@
+
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace CloseAllApps;
+
+internal sealed class AppSettings
+{
+    private static readonly string Folder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "CloseAllApps");
+
+    private static readonly string FilePath =
+        Path.Combine(Folder, "settings.json");
+
+    public int FontSize { get; set; } = 12;
+
+    public string Language { get; set; } = "fr";
+    
+    public string Theme { get; set; } = "Light";
+    
+    public bool AlwaysOnTop { get; set; } = false;
+
+    public int? WindowX { get; set; }
+
+    public int? WindowY { get; set; }
+
+    public int? WindowWidth { get; set; }
+
+    public int? WindowHeight { get; set; }
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath))
+                return new AppSettings();
+
+            string json = File.ReadAllText(FilePath);
+
+            return JsonSerializer.Deserialize<AppSettings>(json)
+                   ?? new AppSettings();
+        }
+        catch
+        {
+            return new AppSettings();
+        }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+
+            string json = JsonSerializer.Serialize(
+                this,
+                new JsonSerializerOptions { WriteIndented = true });
+
+            File.WriteAllText(FilePath, json);
+        }
+        catch (Exception ex)
+        {
+            throw new IOException(
+                AppStrings.Get("SettingsSaveError"),
+                ex);
+        }
+    }
+}

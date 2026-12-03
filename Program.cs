@@ -1,0 +1,2516 @@
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms.VisualStyles;
+using System.Windows.Forms;
+using System.Globalization;
+using System.Resources;
+
+namespace CloseAllApps;
+
+internal static class Program
+{
+    internal const string AppName = "Klozap";
+    private const string AppUserModelId = "woam.Klozap";
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        try
+        {            
+	ApplicationConfiguration.Initialize();
+	SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+	
+	AppSettings settings = AppSettings.Load();
+	AppStrings.SetLanguage(settings.Language);
+
+	if (args.Any(arg => string.Equals(
+	    arg, "--quick-inventory", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunQuickInventory();
+	    return;
+	}
+	
+	if (args.Any(arg => string.Equals(
+	    arg, "--quick-close-all", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunQuickCloseAllAsync().GetAwaiter().GetResult();
+	    return;
+	}
+	
+	if (args.Any(arg => string.Equals(
+	    arg, "--quick-close", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunQuickCloseAsync().GetAwaiter().GetResult();
+	    return;
+	}
+
+	Application.Run(new MainForm());
+        }
+        catch (Exception ex)
+        {
+            string logPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CloseAllApps",
+                "startup-error.txt");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            File.WriteAllText(logPath, ex.ToString());
+
+            MessageBox.Show(
+                ex.ToString(),
+                string.Format(AppStrings.Get("StartupErrorTitle"), AppName),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+    }
+}
+
+
+internal static class AppStrings
+{
+    private static readonly ResourceManager ResourceManager =
+        new ResourceManager(
+            "CloseAllApps.Strings",
+            typeof(AppStrings).Assembly);
+
+    internal static void SetLanguage(string language)
+    {
+        CultureInfo culture = language == "en"
+            ? CultureInfo.GetCultureInfo("en")
+            : CultureInfo.GetCultureInfo("fr");
+
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+    }
+
+    internal static string Get(string key)
+    {
+        return ResourceManager.GetString(
+            key,
+            CultureInfo.CurrentUICulture) ?? key;
+    }
+}
+
+
+
+public sealed class MainForm : Form
+{
+    private readonly DataGridView grid = new();
+    private readonly Button refreshButton = new();
+    private readonly CheckBox processColumnCheckBox = new();
+    private readonly ToolTip processColumnToolTip = new();
+    private readonly CheckBox pidColumnCheckBox = new();
+    private readonly ToolTip pidColumnToolTip = new();
+    private readonly Button selectButton = new();
+    private readonly Button deselectButton = new();
+    private readonly Button invertSelectionButton = new();
+    private readonly Button exclusionsButton = new();
+    private readonly ToolTip toolbarToolTip = new();
+    private readonly List<Image> toolbarIcons = new();
+    private readonly ContextMenuStrip exclusionContextMenu = new();
+    private readonly Button closeButton = new();
+    private readonly Button settingsButton = new();
+    private readonly ContextMenuStrip settingsContextMenu = new();
+    private readonly Label infoLabel = new();
+    private readonly Exclusions exclusions = new();
+    private Font groupFont = new(SystemFonts.DefaultFont, FontStyle.Bold);
+    private readonly AppSettings settings = AppSettings.Load();
+    private readonly ComboBox fontSizeComboBox = new();
+
+    // Les icônes sont conservées en cache pour éviter de les extraire
+    // à chaque actualisation.
+    private readonly Dictionary<string, Image?> processIconCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    // Icône générique de secours.
+    private readonly Image genericProcessIcon = SystemIcons.Application.ToBitmap();
+
+    private bool closingInProgress;
+    private bool updatingSelection;
+
+    private const uint WM_CLOSE = 0x0010;
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextLength(IntPtr hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(
+        IntPtr hWnd,
+        StringBuilder text,
+        int maxCount);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(
+        IntPtr hWnd,
+        out uint processId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool PostMessage(
+        IntPtr hWnd,
+        uint message,
+        IntPtr wParam,
+        IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
+    
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+    
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+    
+    // ============== Informations =================
+		[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+		private static extern int GetClassName(
+		    IntPtr hWnd,
+		    StringBuilder lpClassName,
+		    int nMaxCount);
+		
+		[DllImport("user32.dll")]
+		private static extern bool IsIconic(IntPtr hWnd);
+	// ======================================
+
+    private sealed class WindowInfo
+    {
+        public IntPtr Handle { get; }
+        public int ProcessId { get; }
+        public string ProcessName { get; }
+        public string Title { get; }
+        public string? ExecutablePath { get; }
+
+        public WindowInfo(
+            IntPtr handle,
+            int processId,
+            string processName,
+            string title,
+            string? executablePath)
+        {
+            Handle = handle;
+            ProcessId = processId;
+            ProcessName = processName;
+            Title = title;
+            ExecutablePath = executablePath;
+        }
+    }
+
+    private sealed class GroupInfo
+    {
+        public string ProcessName { get; }
+
+        public GroupInfo(string processName)
+        {
+            ProcessName = processName;
+        }
+    }
+
+    private static readonly HashSet<string> ProtectedApps =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "CloseAllApps",
+            "System",
+            "Idle",
+            "Registry",
+            "smss",
+            "csrss",
+            "wininit",
+            "services",
+            "lsass",
+            "winlogon",
+            "svchost",
+            "dwm",
+            "fontdrvhost",
+            "sihost",
+            "SecurityHealthService"
+        };
+
+    
+	public MainForm()
+	{
+	    Text = Program.AppName;
+	    Width = 850;
+	    Height = 560;
+	    // Couleur barre Actions.
+	    BackColor = Color.FromArgb(225, 225, 225);
+	    MinimumSize = new Size(650, 220);
+	    Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)!;
+	    TopMost = settings.AlwaysOnTop;
+	   if (settings.WindowX.HasValue &&
+	       settings.WindowY.HasValue &&
+	       settings.WindowWidth.HasValue &&
+	       settings.WindowHeight.HasValue)
+	   {
+	       Rectangle savedBounds = new(
+	           settings.WindowX.Value,
+	           settings.WindowY.Value,
+	           settings.WindowWidth.Value,
+	           settings.WindowHeight.Value);
+
+	       Screen? targetScreen = Screen.AllScreens.FirstOrDefault(screen =>
+	           screen.WorkingArea.IntersectsWith(savedBounds));
+
+	       if (targetScreen != null)
+	       {
+	           Rectangle area = targetScreen.WorkingArea;
+
+	           int restoredWidth = Math.Clamp(
+	               savedBounds.Width,
+	               MinimumSize.Width,
+	               area.Width);
+
+	           int restoredHeight = Math.Clamp(
+	               savedBounds.Height,
+	               MinimumSize.Height,
+	               area.Height);
+
+	           int restoredX = Math.Clamp(
+	               savedBounds.X,
+	               area.Left,
+	               area.Right - restoredWidth);
+
+	           int restoredY = Math.Clamp(
+	               savedBounds.Y,
+	               area.Top,
+	               area.Bottom - restoredHeight);
+
+	           StartPosition = FormStartPosition.Manual;
+	           Bounds = new Rectangle(
+	               restoredX,
+	               restoredY,
+	               restoredWidth,
+	               restoredHeight);
+	       }
+	       else
+	       {
+	           StartPosition = FormStartPosition.CenterScreen;
+	       }
+	   }
+	   else
+	   {
+	       StartPosition = FormStartPosition.CenterScreen;
+	   }
+	
+	    grid.Dock = DockStyle.Fill;
+	    // ==== Supprime Info Bulles =
+	    grid.ShowCellToolTips = false;
+	    // ===================
+	    grid.AllowUserToAddRows = false;
+	    grid.AllowUserToDeleteRows = false;
+	    grid.AllowUserToResizeRows = false;
+	    grid.RowHeadersVisible = false;
+	    grid.MultiSelect = false;
+	    grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+	    grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
+	    // Couleur Fond Liste.
+	    grid.BackgroundColor = Color.FromArgb(235, 235, 235);
+	    grid.DefaultCellStyle.BackColor = Color.FromArgb(227, 227, 227);
+	    grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(188, 220, 244);
+	    grid.DefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
+	    grid.CellBorderStyle = DataGridViewCellBorderStyle.None;
+	
+	    // Colonne de sélection.
+	    grid.Columns.Add(new DataGridViewCheckBoxColumn
+	    {
+	        Name = "Selected",
+	        HeaderText = AppStrings.Get("ColumnClose"),
+	        Width = 55,
+	        ThreeState = false,
+	        SortMode = DataGridViewColumnSortMode.NotSortable
+	    });
+	
+	    // Colonne réservée aux icônes des groupes.
+	    var iconColumn = new DataGridViewImageColumn
+	    {
+	        Name = "Icon",
+	        HeaderText = "",
+	        Width = 34,
+	        ReadOnly = true,
+	        ImageLayout = DataGridViewImageCellLayout.Zoom,
+	        SortMode = DataGridViewColumnSortMode.NotSortable,
+	        Resizable = DataGridViewTriState.False
+	    };
+	
+	    iconColumn.DefaultCellStyle.NullValue = null;
+	    grid.Columns.Add(iconColumn);
+	
+	    // Colonne du nom de l'application ou du titre de fenêtre.
+	    grid.Columns.Add(new DataGridViewTextBoxColumn
+	    {
+	        Name = "App",
+	        HeaderText = AppStrings.Get("ColumnApp"),
+	        ReadOnly = true,
+	        AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+	        SortMode = DataGridViewColumnSortMode.NotSortable
+	    });
+	
+	    // Colonne du nom exact du processus, masquée par défaut.
+   	grid.Columns.Add(new DataGridViewTextBoxColumn
+   	{
+   	    Name = "Process",
+   	    HeaderText = AppStrings.Get("ColumnProcessHeader"),
+   	    ReadOnly = true,
+   	    Width = 150,
+   	    Visible = false,
+   	    SortMode = DataGridViewColumnSortMode.NotSortable
+   	});
+   	
+   	// Colonne PID : largeur calculée pour afficher int.MaxValue.
+   	grid.Columns.Add(new DataGridViewTextBoxColumn
+   	{
+   	    Name = "PID",
+   	    HeaderText = "PID",
+   	    ReadOnly = true,
+   	    Width = TextRenderer.MeasureText(
+   	        int.MaxValue.ToString(),
+   	        grid.Font).Width + 12,
+   	        Visible = false,
+   	    SortMode = DataGridViewColumnSortMode.NotSortable
+   	});
+   	
+   	grid.EnableHeadersVisualStyles = false;
+   	grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(225, 225, 225);
+   	grid.ColumnHeadersDefaultCellStyle.ForeColor = SystemColors.ControlText;
+   	grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(121, 190, 250);
+	
+	    grid.CurrentCellDirtyStateChanged += (_, _) =>
+	    {
+	        if (grid.IsCurrentCellDirty)
+	            grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+	    };
+	
+	    grid.CellValueChanged += Grid_CellValueChanged;
+	    grid.RowPostPaint += Grid_RowPostPaint;
+	    grid.CellPainting += Grid_CellPainting;
+	    grid.CellMouseDown += Grid_CellMouseDown;
+	    grid.MouseDown += (_, e) => { if (grid.HitTest(e.X, e.Y).Type == DataGridViewHitTestType.None) { grid.ClearSelection(); grid.CurrentCell = null; } };	
+	    
+	    
+	ConfigureIconButton(refreshButton, "reload.png", AppStrings.Get("TooltipRefresh"));
+	ConfigureIconButton(selectButton, "select_all.png", AppStrings.Get("TooltipSelectAll"));
+	ConfigureIconButton(deselectButton, "select_none.png", AppStrings.Get("TooltipDeselectAll"));
+	ConfigureIconButton(invertSelectionButton, "invert.png", AppStrings.Get("TooltipInvertSelection"));
+	ConfigureIconButton(exclusionsButton, "exclude.png", AppStrings.Get("TooltipExclusions"));
+	ConfigureIconButton(closeButton, "close.png", AppStrings.Get("TooltipClose"));
+
+	    
+	    ConfigureIconButton(
+	        settingsButton,
+	        "settings.png",
+	        AppStrings.Get("TooltipSettings"));
+
+	    settingsButton.Size = new Size(36, 32);
+	    settingsButton.Margin = new Padding(3);		    
+	    
+		var languageMenu = new ToolStripMenuItem(
+		    AppStrings.Get("MenuLanguage"));
+		
+		var frenchLanguageItem = new ToolStripMenuItem(
+		    AppStrings.Get("LanguageFrench"));
+		
+		var englishLanguageItem = new ToolStripMenuItem(
+		    AppStrings.Get("LanguageEnglish"));
+		
+		languageMenu.DropDownItems.Add(frenchLanguageItem);
+		languageMenu.DropDownItems.Add(englishLanguageItem);
+		
+		
+		void ChangeLanguage(string language)
+		{
+		    if (settings.Language == language)
+		        return;
+		
+		    string previousLanguage = settings.Language;
+		
+		    // Affiche la demande dans la langue choisie,
+		    // sans enregistrer le changement pour le moment.
+		    AppStrings.SetLanguage(language);
+		
+		    DialogResult result = MessageBox.Show(
+		        AppStrings.Get("LanguageRestartPrompt"),
+		        Program.AppName,
+		        MessageBoxButtons.YesNoCancel,
+		        MessageBoxIcon.Question);
+		
+		    if (result == DialogResult.Cancel)
+		    {
+		        // Annulation complète : la langue enregistrée
+		        // et la langue utilisée restent inchangées.
+		        AppStrings.SetLanguage(previousLanguage);
+		        return;
+		    }
+		
+		    // Le choix est confirmé : on enregistre la langue.
+		    settings.Language = language;
+		    settings.Save();
+		
+		    if (result == DialogResult.Yes)
+		        Application.Restart();
+		}
+
+		
+		frenchLanguageItem.Click += (_, _) => ChangeLanguage("fr");
+		englishLanguageItem.Click += (_, _) => ChangeLanguage("en");
+		
+		languageMenu.DropDownOpening += (_, _) =>
+		{
+		    frenchLanguageItem.Checked = settings.Language != "en";
+		    englishLanguageItem.Checked = settings.Language == "en";
+		};
+		
+		settingsContextMenu.Items.Add(languageMenu);
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		
+		// Thème
+		var themeMenu = new ToolStripMenuItem(
+		    AppStrings.Get("MenuTheme"));
+		
+		var whiteThemeItem = new ToolStripMenuItem(
+		    AppStrings.Get("ThemeWhite"));
+		
+		var lightThemeItem = new ToolStripMenuItem(
+		    AppStrings.Get("ThemeLight"));
+		
+		var darkThemeItem = new ToolStripMenuItem(
+		    AppStrings.Get("ThemeDark"));
+		    
+		var draculaThemeItem = new ToolStripMenuItem(
+		    AppStrings.Get("ThemeDracula"));
+		
+		themeMenu.DropDownItems.Add(whiteThemeItem);
+		themeMenu.DropDownItems.Add(lightThemeItem);
+		themeMenu.DropDownItems.Add(darkThemeItem);
+		themeMenu.DropDownItems.Add(draculaThemeItem);
+		
+		void ChangeTheme(string theme)
+		{
+		    if (settings.Theme == theme)
+		        return;
+		
+		    settings.Theme = theme;
+		    settings.Save();
+		
+		    ApplyTheme();
+		    ApplyFontSize(settings.FontSize);
+		    RefreshApps();
+		}
+		
+		whiteThemeItem.Click += (_, _) => ChangeTheme(AppTheme.White);
+		lightThemeItem.Click += (_, _) => ChangeTheme(AppTheme.Light);
+		darkThemeItem.Click += (_, _) => ChangeTheme(AppTheme.Dark);
+		draculaThemeItem.Click += (_, _) => ChangeTheme(AppTheme.Dracula);
+		
+		themeMenu.DropDownOpening += (_, _) =>
+		{
+		    whiteThemeItem.Checked = settings.Theme == AppTheme.White;
+		    lightThemeItem.Checked = settings.Theme == AppTheme.Light;
+		    darkThemeItem.Checked = settings.Theme == AppTheme.Dark;
+		    draculaThemeItem.Checked = settings.Theme == AppTheme.Dracula;
+		};
+		
+		settingsContextMenu.Items.Add(themeMenu);
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		
+		// Raccourci de fermeture rapide
+		var quickCloseShortcutItem = new ToolStripMenuItem(
+		    AppStrings.Get("MenuCreateQuickCloseShortcut"));
+
+		quickCloseShortcutItem.Click += (_, _) =>
+		{
+		    CreateQuickCloseShortcut();
+		    ClearButtonFocus();
+		};
+
+		// Aide
+		var helpMenuItem = new ToolStripMenuItem(
+		    AppStrings.Get("MenuHelp"));
+
+		helpMenuItem.Click += (_, _) =>
+		{
+		    using var form = new HelpForm();
+		    form.TopMost = this.TopMost;
+		    form.ShowDialog(this);
+		    ClearButtonFocus();
+		};
+
+		
+		// À propos
+		var aboutMenuItem = new ToolStripMenuItem(
+		    AppStrings.Get("MenuAbout"));
+
+		aboutMenuItem.Click += (_, _) =>
+		{
+		    using var form = new AboutForm();
+		    form.TopMost = this.TopMost;
+		    form.ShowDialog(this);
+		    ClearButtonFocus();
+		};
+
+				
+		settingsButton.Click += (_, _) =>
+		{
+		    settingsContextMenu.Show(
+		        settingsButton,
+		        new Point(0, settingsButton.Height));
+		
+		    ClearButtonFocus();
+		};
+
+	    
+	    processColumnCheckBox.AutoSize = true;
+	    processColumnCheckBox.Text = AppStrings.Get("ColumnProcess");
+	    processColumnCheckBox.Margin = new Padding(3, 0, 3, 0);
+	    processColumnToolTip.SetToolTip(
+	        processColumnCheckBox,
+	        AppStrings.Get("TooltipColumnProcess"));
+
+	    processColumnCheckBox.CheckedChanged += (_, _) =>
+	    {
+	    grid.Columns["Process"].Visible = processColumnCheckBox.Checked;
+	    };
+	    
+	    pidColumnCheckBox.AutoSize = true;
+	    pidColumnCheckBox.Text = AppStrings.Get("ColumnPid");
+	    pidColumnCheckBox.Margin = new Padding(3, 0, 3, 0);
+
+	    pidColumnToolTip.SetToolTip(
+	        pidColumnCheckBox,
+	        AppStrings.Get("TooltipColumnPid"));
+
+	    pidColumnCheckBox.CheckedChanged += (_, _) =>
+	    {
+	        grid.Columns["PID"].Visible = pidColumnCheckBox.Checked;
+	    };
+	    
+	    var columnOptions = new FlowLayoutPanel
+		{
+		    AutoSize = true,
+		    FlowDirection = FlowDirection.TopDown,
+		    WrapContents = false,
+		    Margin = new Padding(3, 3, 6, 3),
+		    Padding = Padding.Empty
+		};
+		
+		processColumnCheckBox.Font = new Font(
+		    processColumnCheckBox.Font.FontFamily,
+		    8.5f);
+		
+		pidColumnCheckBox.Font = new Font(
+		    pidColumnCheckBox.Font.FontFamily,
+		    8.5f);
+		
+		columnOptions.Controls.Add(processColumnCheckBox);
+		columnOptions.Controls.Add(pidColumnCheckBox);	
+	    	
+	    refreshButton.Click += (_, _) => { RefreshApps(); ClearButtonFocus(); };
+	    selectButton.Click += (_, _) => { SelectAll(true); ClearButtonFocus(); };
+	    deselectButton.Click += (_, _) => { SelectAll(false); ClearButtonFocus(); };
+	    invertSelectionButton.Click += (_, _) => { InvertSelection(); ClearButtonFocus(); };
+	    exclusionsButton.Click += (_, _) => { OpenExclusions(); ClearButtonFocus(); };
+	    closeButton.Click += async (_, _) => { await CloseSelectedApps(); ClearButtonFocus(); };
+	    
+	
+	    var toolbar = new FlowLayoutPanel
+		{
+		    Dock = DockStyle.Top,
+		    AutoSize = true,
+		    WrapContents = false,
+		    Padding = new Padding(6)
+		};
+		
+		toolbar.Controls.Add(columnOptions);
+		toolbar.Controls.Add(refreshButton);
+		toolbar.Controls.Add(selectButton);
+		toolbar.Controls.Add(deselectButton);
+		toolbar.Controls.Add(invertSelectionButton);
+		toolbar.Controls.Add(exclusionsButton);
+		toolbar.Controls.Add(new Panel { Size = new Size(36, 1), Margin = new Padding(3) });
+		toolbar.Controls.Add(closeButton);
+		
+		var toolbarSpacer = new Panel
+		{
+		    Width = 1,
+		    Height = 1,
+		    Margin = Padding.Empty
+		};
+		
+		toolbar.Controls.Add(toolbarSpacer);
+		toolbar.Controls.Add(settingsButton);
+		
+		toolbar.MouseDown += (_, _) =>
+		{
+		    grid.ClearSelection();
+		    grid.CurrentCell = null;
+		};
+		
+		
+		void PositionToolbarSpacer()
+		{
+		    int usedWidth = 0;
+
+		    foreach (Control control in toolbar.Controls)
+		    {
+		        if (control == toolbarSpacer || control == settingsButton)
+		            continue;
+
+		        usedWidth += control.Width + control.Margin.Horizontal;
+		    }
+
+		    int availableWidth = toolbar.ClientSize.Width
+		        - toolbar.Padding.Horizontal
+		        - usedWidth
+		        - settingsButton.Width
+		        - settingsButton.Margin.Horizontal;
+
+		    toolbarSpacer.Width = Math.Max(1, availableWidth);
+		}
+
+		toolbar.SizeChanged += (_, _) => PositionToolbarSpacer();
+	
+	    
+		var bottom = new Panel
+		{
+		    Dock = DockStyle.Bottom,
+		    Height = 34,
+		    Padding = new Padding(8, 0, 8, 0)
+		};
+		
+		infoLabel.AutoSize = false;
+		infoLabel.Dock = DockStyle.Fill;
+		infoLabel.Padding = new Padding(0, 0, 0, 0);
+		infoLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+		infoLabel.Margin = Padding.Empty;
+		
+		var fontSizeLabel = new Label
+		{
+		    Text = AppStrings.Get("FontSizeLabel"),
+		    Dock = DockStyle.Right,
+		    Width = 48,
+		    TextAlign = System.Drawing.ContentAlignment.MiddleRight,
+		    Padding = new Padding(0, 0, 4, 0)
+		};
+		
+		fontSizeComboBox.Dock = DockStyle.None;
+		fontSizeComboBox.Width = 65;
+		fontSizeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+		
+		
+		var fontSizeMenu = new ToolStripMenuItem(
+		    AppStrings.Get("MenuFontSize"));
+		
+		var fontSizeItems = new Dictionary<int, ToolStripMenuItem>();
+		
+		foreach (int size in Enumerable.Range(7, 9))
+		{
+		    var item = new ToolStripMenuItem(size.ToString())
+		    {
+		        CheckOnClick = false,
+		        Tag = size
+		    };
+		
+		    item.Click += (_, _) =>
+		    {
+		        if (settings.FontSize == size)
+		            return;
+		
+		        settings.FontSize = size;
+		        settings.Save();
+		
+		        ApplyFontSize(size);
+		    };
+		
+		    fontSizeItems.Add(size, item);
+		    fontSizeMenu.DropDownItems.Add(item);
+		}
+		
+		fontSizeMenu.DropDownOpening += (_, _) =>
+		{
+		    foreach (var pair in fontSizeItems)
+		        pair.Value.Checked = pair.Key == settings.FontSize;
+		};
+		
+		settingsContextMenu.Items.Add(fontSizeMenu);
+		
+		
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		
+		var alwaysOnTopMenuItem = new ToolStripMenuItem(
+		    AppStrings.Get("MenuAlwaysOnTop"))
+		{
+		    CheckOnClick = true
+		};
+		
+		alwaysOnTopMenuItem.Checked = settings.AlwaysOnTop;
+		
+		alwaysOnTopMenuItem.CheckedChanged += (_, _) =>
+		{
+		    settings.AlwaysOnTop = alwaysOnTopMenuItem.Checked;
+		    TopMost = settings.AlwaysOnTop;
+		    settings.Save();
+		};
+		
+		settingsContextMenu.Items.Add(alwaysOnTopMenuItem);
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		settingsContextMenu.Items.Add(quickCloseShortcutItem);
+		settingsContextMenu.Items.Add(new ToolStripSeparator());
+		settingsContextMenu.Items.Add(helpMenuItem);
+		settingsContextMenu.Items.Add(aboutMenuItem);
+
+		
+		bottom.Controls.Add(infoLabel);
+		
+		bottom.MouseDown += (_, _) =>
+		{
+		    grid.ClearSelection();
+		    grid.CurrentCell = null;
+		};
+		
+		infoLabel.MouseDown += (_, _) =>
+		{
+		    grid.ClearSelection();
+		    grid.CurrentCell = null;
+		};
+	
+	    Controls.Add(grid);
+	    Controls.Add(bottom);
+	    Controls.Add(toolbar);
+
+	    ApplyTheme();
+	    ApplyFontSize(settings.FontSize);
+	    RefreshApps();
+
+	    Shown += (_, _) =>
+	    {
+	        grid.AutoResizeColumnHeadersHeight();
+	        grid.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+	    };
+	}
+
+	protected override void OnShown(EventArgs e)
+	{
+	    base.OnShown(e);
+	    AdjustWindowHeight(force: true);
+	}
+	
+	private static string FormatBoolean(bool value)
+	{
+	    return AppStrings.Get(value ? "BooleanTrue" : "BooleanFalse");
+	}
+	
+	private void CreateQuickCloseShortcut()
+	{
+	    string? iconPath = null;
+	    object? shell = null;
+	    object? shortcut = null;
+	
+	    try
+	    {
+	        using SaveFileDialog dialog = new()
+	        {
+	            Title = AppStrings.Get("ShortcutSaveTitle"),
+	            InitialDirectory = Environment.GetFolderPath(
+	                Environment.SpecialFolder.DesktopDirectory),
+	            FileName = "Clean Button.lnk",
+	            Filter = "Raccourcis Windows (*.lnk)|*.lnk",
+	            DefaultExt = "lnk",
+	            AddExtension = true,
+	            OverwritePrompt = false
+	        };
+	
+	        if (dialog.ShowDialog(this) != DialogResult.OK)
+	            return;
+	
+	        string shortcutPath = dialog.FileName;
+	
+	        if (File.Exists(shortcutPath))
+	        {
+	            DialogResult answer = MessageBox.Show(
+	                this,
+	                AppStrings.Get("ShortcutOverwritePrompt"),
+	                AppStrings.Get("ShortcutSaveTitle"),
+	                MessageBoxButtons.YesNo,
+	                MessageBoxIcon.Warning);
+	
+	            if (answer != DialogResult.Yes)
+	                return;
+	        }
+	
+	        string iconDirectory = Path.Combine(
+	            Environment.GetFolderPath(
+	                Environment.SpecialFolder.LocalApplicationData),
+	            "CloseAllApps");
+	
+	        Directory.CreateDirectory(iconDirectory);
+	
+	        iconPath = Path.Combine(
+	            iconDirectory,
+	            "clean-button.ico");
+	
+	        const string resourceName = "CloseAllApps.closeall.ico";
+	
+	        using (Stream? resource = typeof(MainForm).Assembly
+	            .GetManifestResourceStream(resourceName))
+	        {
+	            if (resource is null)
+	            {
+	                throw new InvalidOperationException(
+	                    string.Format(
+	                        AppStrings.Get("MissingResourceError"),
+	                        resourceName));
+	            }
+	
+	            using FileStream output = new(
+	                iconPath,
+	                FileMode.Create,
+	                FileAccess.Write,
+	                FileShare.None);
+	
+	            resource.CopyTo(output);
+	        }
+	
+	        Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
+	
+	        if (shellType is null)
+	        {
+	            throw new InvalidOperationException(
+	                "WScript.Shell est indisponible.");
+	        }
+	
+	        shell = Activator.CreateInstance(shellType);
+	
+	        if (shell is null)
+	        {
+	            throw new InvalidOperationException(
+	                "Impossible d'initialiser WScript.Shell.");
+	        }
+	
+	        dynamic shellObject = shell;
+	        shortcut = shellObject.CreateShortcut(shortcutPath);
+	
+	        dynamic shortcutObject = shortcut;
+	
+	        shortcutObject.TargetPath = Application.ExecutablePath;
+	        shortcutObject.Arguments = "--quick-close-all";
+	        shortcutObject.WorkingDirectory =
+	            Path.GetDirectoryName(Application.ExecutablePath)!;
+	        shortcutObject.IconLocation = iconPath + ",0";
+	        shortcutObject.Description =
+	            AppStrings.Get("MenuCreateQuickCloseShortcut");
+	
+	        shortcutObject.Save();
+	
+	        MessageBox.Show(
+	            this,
+	            AppStrings.Get("ShortcutCreated"),
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Information);
+	    }
+	    catch (Exception ex)
+	    {
+	        MessageBox.Show(
+	            this,
+	            string.Format(
+	                AppStrings.Get("ShortcutCreateError")
+	                    .Replace("\\n", Environment.NewLine),
+	                ex.Message),
+	            AppStrings.Get("ShortcutErrorTitle"),
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Error);
+	    }
+	    finally
+	    {
+	        if (shortcut is not null &&
+	            Marshal.IsComObject(shortcut))
+	        {
+	            Marshal.FinalReleaseComObject(shortcut);
+	        }
+	
+	        if (shell is not null &&
+	            Marshal.IsComObject(shell))
+	        {
+	            Marshal.FinalReleaseComObject(shell);
+	        }
+	    }
+	}	
+	
+	private Image LoadToolbarIcon(string fileName)
+	{
+	    string resourceName = $"CloseAllApps.{fileName}";
+	
+	    using Stream? stream = typeof(MainForm).Assembly
+	        .GetManifestResourceStream(resourceName);
+	
+	    if (stream is null)
+	        throw new InvalidOperationException(
+	            string.Format(
+	                AppStrings.Get("MissingResourceError"),
+	                resourceName));
+	
+	    using Image source = Image.FromStream(stream);
+	
+	    Bitmap icon = new(20, 20);
+	
+	    using (Graphics graphics = Graphics.FromImage(icon))
+	    {
+	        graphics.InterpolationMode =
+	            System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+	        graphics.SmoothingMode =
+	            System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+	        graphics.PixelOffsetMode =
+	            System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+	
+	        graphics.Clear(Color.Transparent);
+	        graphics.DrawImage(source, new Rectangle(0, 0, 20, 20));
+	    }
+	
+	    toolbarIcons.Add(icon);
+	    return icon;
+	}
+	
+	private void ConfigureIconButton(
+	    Button button,
+	    string fileName,
+	    string tooltip)
+	{
+	    button.Text = "";
+	    button.FlatStyle = FlatStyle.Flat;
+	    button.FlatAppearance.BorderSize = 0;
+	    button.Image = LoadToolbarIcon(fileName);
+	    button.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
+	    button.TextImageRelation = TextImageRelation.Overlay;
+	    button.AutoSize = false;
+	    button.Size = new Size(36, 32);
+	    button.Margin = new Padding(3);
+	    button.Padding = new Padding(3);
+	    button.AccessibleName = tooltip;
+	
+	    toolbarToolTip.SetToolTip(button, tooltip);
+	}
+	
+	private void ApplyToolbarIcons()
+	{
+	    var icons = new (Button Button, string Normal, string Dark)[]
+	    {
+	        (refreshButton, "reload.png", "reloadb.png"),
+	        (selectButton, "select_all.png", "select_allb.png"),
+	        (deselectButton, "select_none.png", "select_noneb.png"),
+	        (invertSelectionButton, "invert.png", "invertb.png"),
+	        (exclusionsButton, "exclude.png", "excludeb.png"),
+	        (settingsButton, "settings.png", "settingsb.png")
+	    };
+	
+	    bool darkTheme = settings.Theme is AppTheme.Dark or AppTheme.Dracula;
+	
+	    foreach (var item in icons)
+	    {
+	        string fileName = darkTheme ? item.Dark : item.Normal;
+	
+	        Image? oldImage = item.Button.Image;
+	        Image newImage = LoadToolbarIcon(fileName);
+	
+	        item.Button.Image = newImage;
+	
+	        if (oldImage != null)
+	        {
+	            toolbarIcons.Remove(oldImage);
+	            oldImage.Dispose();
+	        }
+	    }
+	}
+	
+	private void ClearButtonFocus()
+		{
+		    grid.Focus();
+		}
+
+    private Image GetProcessIcon(string? executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+            return genericProcessIcon;
+
+        if (processIconCache.TryGetValue(
+            executablePath,
+            out Image? cachedIcon))
+        {
+            return cachedIcon ?? genericProcessIcon;
+        }
+
+        try
+        {
+            using Icon? icon = Icon.ExtractAssociatedIcon(executablePath);
+
+            if (icon is null)
+            {
+                processIconCache[executablePath] = null;
+                return genericProcessIcon;
+            }
+
+            Image image = icon.ToBitmap();
+            processIconCache[executablePath] = image;
+
+            return image;
+        }
+        catch
+        {
+            // Le chemin est inaccessible ou l'icône ne peut pas être extraite.
+            processIconCache[executablePath] = null;
+            return genericProcessIcon;
+        }
+    }
+    
+	    private void Grid_CellPainting(
+	    object? sender,
+	    DataGridViewCellPaintingEventArgs e)
+	{
+	    if (e.RowIndex < 0 ||
+	        e.ColumnIndex < 0 ||
+	        grid.Columns[e.ColumnIndex].Name != "Selected" ||
+	        grid.Rows[e.RowIndex].Tag is not GroupInfo)
+	        return;
+	
+	    bool isChecked = Convert.ToBoolean(e.FormattedValue ?? false);
+	
+	    CheckBoxState state = isChecked
+	        ? CheckBoxState.CheckedNormal
+	        : CheckBoxState.UncheckedNormal;
+	
+	    Graphics? graphics = e.Graphics;
+
+		if (graphics is null)
+		    return;
+		
+		Size glyphSize = CheckBoxRenderer.GetGlyphSize(graphics, state);
+	
+	    Rectangle glyphBounds = new(
+	        e.CellBounds.Left + (e.CellBounds.Width - glyphSize.Width) / 2,
+	        e.CellBounds.Top + (e.CellBounds.Height - glyphSize.Height) / 2,
+	        glyphSize.Width,
+	        glyphSize.Height);
+	
+	    
+	    Color boxColor;
+	    Color borderColor;
+	    Color checkColor;
+	
+	    if (settings.Theme == AppTheme.Dark)
+	    {
+	        boxColor = AppTheme.DarkGridBackColor;
+	        borderColor = AppTheme.DarkForeColor;
+	        checkColor = AppTheme.DarkForeColor;
+	    }
+	    else if (settings.Theme == AppTheme.Dracula)
+	    {
+	        boxColor = AppTheme.DraculaProcessColor;
+	        borderColor = AppTheme.DraculaForeColor;
+	        checkColor = AppTheme.DraculaForeColor;
+	    }
+	    else if (settings.Theme == AppTheme.White)
+	    {
+	        boxColor = SystemColors.Window;
+	        borderColor = SystemColors.ControlDark;
+	        checkColor = SystemColors.ControlText;
+	    }
+	    else
+	    {
+	        boxColor = Color.FromArgb(188, 220, 244);
+	        borderColor = Color.FromArgb(105, 105, 105);
+	        checkColor = Color.FromArgb(45, 45, 45);
+	    }
+	
+	    using SolidBrush boxBrush = new(boxColor);
+	    using Pen borderPen = new(borderColor, 1.5f);
+	
+	    e.PaintBackground(e.CellBounds, true);
+	    graphics.FillRectangle(boxBrush, glyphBounds);
+	
+	    graphics.DrawRectangle(
+	        borderPen,
+	        glyphBounds.X,
+	        glyphBounds.Y,
+	        glyphBounds.Width - 1,
+	        glyphBounds.Height - 1);
+	
+	    if (isChecked)
+	    {
+	        using Pen checkPen = new(checkColor, 2f);
+	
+	        graphics.DrawLines(
+	            checkPen,
+	            new[]
+	            {
+	                new Point(
+	                    glyphBounds.Left + 3,
+	                    glyphBounds.Top + glyphBounds.Height / 2),
+	                new Point(
+	                    glyphBounds.Left + glyphBounds.Width / 2 - 1,
+	                    glyphBounds.Bottom - 4),
+	                new Point(
+	                    glyphBounds.Right - 3,
+	                    glyphBounds.Top + 3)
+	            });
+	    }
+
+	
+	    e.Paint(e.ClipBounds, DataGridViewPaintParts.Border);
+	
+	    e.Handled = true;
+	}
+
+    
+    private void Grid_RowPostPaint(
+	    object? sender,
+	    DataGridViewRowPostPaintEventArgs e)
+	{
+	    if (e.RowIndex < 0 ||
+	        grid.Rows[e.RowIndex].Tag is not GroupInfo)
+	        return;
+	
+	    DataGridViewCell cell = grid.Rows[e.RowIndex].Cells["App"];
+	
+	    Rectangle cellBounds = grid.GetCellDisplayRectangle(
+	        cell.ColumnIndex,
+	        e.RowIndex,
+	        false);
+	
+	    if (cellBounds.Width <= 0 || cellBounds.Height <= 0)
+	        return;
+	
+	    string text = Convert.ToString(cell.Value) ?? "";
+	
+	    using Font font = grid.Rows[e.RowIndex].DefaultCellStyle.Font
+	        ?? grid.Font;
+	
+	    Size textSize = TextRenderer.MeasureText(
+	        e.Graphics,
+	        text,
+	        font,
+	        new Size(int.MaxValue, cellBounds.Height),
+	        TextFormatFlags.SingleLine |
+	        TextFormatFlags.NoPadding);
+	
+	    int startX = cellBounds.Left + 8 + textSize.Width + 10;
+	    int endX = cellBounds.Right - 8;
+	
+	    if (startX >= endX)
+	        return;
+	
+	    int y = cellBounds.Top + cellBounds.Height / 2;
+	
+	    Color separatorColor = settings.Theme switch
+	    {
+	        AppTheme.Dark => AppTheme.DarkBorderColor,
+	        AppTheme.Dracula => AppTheme.DraculaBorderColor,
+	        AppTheme.White => SystemColors.ControlLight,
+	        _ => Color.FromArgb(190, 190, 190)
+	    };
+		
+		using Pen separatorPen = new(separatorColor);
+	
+	    e.Graphics.DrawLine(
+	        separatorPen,
+	        startX,
+	        y,
+	        endX,
+	        y);
+    }    
+	
+	private void Grid_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+	{
+	    if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+	        return;
+	
+	    DataGridViewRow row = grid.Rows[e.RowIndex];
+	
+	    if (row.Tag is not GroupInfo && row.Tag is not WindowInfo)
+	        return;
+	
+	    grid.ClearSelection();
+	    row.Selected = true;
+	
+	    if (e.ColumnIndex >= 0)
+	        grid.CurrentCell = row.Cells[e.ColumnIndex];
+	
+	    exclusionContextMenu.Items.Clear();
+	
+	    if (row.Tag is GroupInfo group)
+	    {
+	        ToolStripMenuItem excludeProcessItem =
+	            new(AppStrings.Get("MenuExcludeProcess"));
+	
+	        excludeProcessItem.Click += async (_, _) =>
+	            await ExcludeProcess(group.ProcessName);
+	
+	        exclusionContextMenu.Items.Add(excludeProcessItem);
+	    }
+	    else if (row.Tag is WindowInfo window)
+	    {
+	        ToolStripMenuItem excludeTitleItem =
+	            new(AppStrings.Get("MenuExcludeTitle"));
+	
+	        excludeTitleItem.Click += async (_, _) =>
+	        	await ExcludeTitle(window);
+	
+	        exclusionContextMenu.Items.Add(excludeTitleItem);
+	        exclusionContextMenu.Items.Add(new ToolStripSeparator());
+	
+	        ToolStripMenuItem showItem =
+	            new(AppStrings.Get("MenuShowWindow"));
+	
+	        showItem.Click += async (_, _) =>
+	        await BringWindowToFront(window);
+	
+	        exclusionContextMenu.Items.Add(showItem);
+	
+	        ToolStripMenuItem diagnoseItem =
+	            new(AppStrings.Get("MenuWindowInfo"));
+	
+	        diagnoseItem.Click += (_, _) =>
+	            DiagnoseWindow(window);
+	
+	        exclusionContextMenu.Items.Add(diagnoseItem);
+	        
+	        
+	        ToolStripMenuItem processWindowsItem =
+	            new(AppStrings.Get("MenuProcessWindows"));
+
+	        processWindowsItem.Click += (_, _) =>
+	        DiagnoseProcessWindows(window);
+
+	        exclusionContextMenu.Items.Add(processWindowsItem);
+	    }
+	
+	    exclusionContextMenu.Show(
+	        grid,
+	        grid.PointToClient(Cursor.Position));
+	}	
+	
+	private async Task BringWindowToFront(WindowInfo window)
+	{
+	    if (!IsWindow(window.Handle))
+	        return;
+	
+	    GetWindowThreadProcessId(window.Handle, out uint processId);
+	
+	    if (processId != (uint)window.ProcessId)
+	        return;
+	
+	    const int SW_RESTORE = 9;
+	
+	    ShowWindowAsync(window.Handle, SW_RESTORE);
+	    SetForegroundWindow(window.Handle);
+	
+	    await Task.Delay(300);
+	}
+		
+	private void DiagnoseWindow(WindowInfo window)
+	{
+	    StringBuilder className = new(256);
+	    GetClassName(window.Handle, className, className.Capacity);
+	
+	    bool valid = IsWindow(window.Handle);
+	    bool minimized = valid && IsIconic(window.Handle);
+	    bool visible = valid && IsWindowVisible(window.Handle);
+	
+	    MessageBox.Show(
+	        string.Format(AppStrings.Get("WindowInfoWindowTitle"), window.Title) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoProcess"), window.ProcessName) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoPid"), window.ProcessId) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoHandle"), window.Handle.ToInt64()) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoValid"), FormatBoolean(valid)) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoVisible"), FormatBoolean(visible)) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoMinimized"), FormatBoolean(minimized)) + "\n" +
+	        string.Format(AppStrings.Get("WindowInfoClass"), className),
+	        string.Format(AppStrings.Get("WindowInfoTitle"), window.Title),
+	        MessageBoxButtons.OK,
+	        MessageBoxIcon.Information);
+    
+	}	
+	
+	private void DiagnoseProcessWindows(WindowInfo window)
+	{
+	    List<string> results = new();
+	
+	    EnumWindows((hWnd, _) =>
+	    {
+	        GetWindowThreadProcessId(hWnd, out uint processId);
+	
+	        if (processId != (uint)window.ProcessId)
+	            return true;
+	
+	        StringBuilder title = new(512);
+	        GetWindowText(hWnd, title, title.Capacity);
+	
+	        StringBuilder className = new(256);
+	        GetClassName(hWnd, className, className.Capacity);
+	
+	        bool visible = IsWindowVisible(hWnd);
+	        bool minimized = IsIconic(hWnd);
+	
+	        results.Add(
+	            string.Format(
+	                AppStrings.Get("ProcessWindowTitle"),
+	                title.Length > 0
+	                    ? title.ToString()
+	                    : AppStrings.Get("ProcessWindowNoTitle")) + "\n" +
+	            string.Format(
+	                AppStrings.Get("ProcessWindowHandle"),
+	                hWnd.ToInt64()) + "\n" +
+	            string.Format(
+	                AppStrings.Get("ProcessWindowClass"),
+	                className) + "\n" +
+	            string.Format(
+	                AppStrings.Get("ProcessWindowVisible"),
+	                FormatBoolean(visible)) + "\n" +
+	            string.Format(
+	                AppStrings.Get("ProcessWindowMinimized"),
+	                FormatBoolean(minimized)) + "\n");
+	        return true;
+	    }, IntPtr.Zero);
+	
+	    string message = results.Count > 0
+	        ? string.Join("\n--------------------\n", results)
+	        : AppStrings.Get("ProcessWindowsNotFound");
+
+	    MessageBox.Show(
+	        message,
+	        string.Format(
+	            AppStrings.Get("ProcessWindowsTitle"),
+	            window.ProcessName),
+	        MessageBoxButtons.OK,
+	        MessageBoxIcon.Information);
+	}
+	
+	
+	private DialogResult ShowLocalizedConfirmation(
+	    string message,
+	    string title,
+	    MessageBoxIcon icon)
+	{
+	    using Form dialog = new Form
+	    {
+	        Text = title,
+	        FormBorderStyle = FormBorderStyle.FixedDialog,
+	        StartPosition = FormStartPosition.CenterParent,
+	        MinimizeBox = false,
+	        MaximizeBox = false,
+	        ShowInTaskbar = false,
+	        AutoSize = true,
+	        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+	        Padding = new Padding(12),
+	        Font = this.Font
+	    };
+	
+	    PictureBox iconBox = new PictureBox
+	    {
+	        Size = new Size(32, 32),
+	        SizeMode = PictureBoxSizeMode.CenterImage,
+	        Image = icon switch
+	        {
+	            MessageBoxIcon.Warning => SystemIcons.Warning.ToBitmap(),
+	            MessageBoxIcon.Question => SystemIcons.Question.ToBitmap(),
+	            MessageBoxIcon.Error => SystemIcons.Error.ToBitmap(),
+	            _ => SystemIcons.Information.ToBitmap()
+	        }
+	    };
+	
+	    Label messageLabel = new Label
+	    {
+	        Text = message,
+	        AutoSize = true,
+	        MaximumSize = new Size(480, 0),
+	        Margin = new Padding(0, 4, 0, 0)
+	    };
+	
+	    FlowLayoutPanel messagePanel = new FlowLayoutPanel
+	    {
+	        AutoSize = true,
+	        WrapContents = false,
+	        Dock = DockStyle.Fill,
+	        Margin = new Padding(0)
+	    };
+	
+	    messagePanel.Controls.Add(iconBox);
+	    messagePanel.Controls.Add(messageLabel);
+	
+	    Button yesButton = new Button
+	    {
+	        Text = AppStrings.Get("ButtonYes"),
+	        DialogResult = DialogResult.Yes,
+	        AutoSize = true,
+	        MinimumSize = new Size(85, 0)
+	    };
+	
+	    Button noButton = new Button
+	    {
+	        Text = AppStrings.Get("ButtonNo"),
+	        DialogResult = DialogResult.No,
+	        AutoSize = true,
+	        MinimumSize = new Size(85, 0)
+	    };
+	
+	    FlowLayoutPanel buttonsPanel = new FlowLayoutPanel
+	    {
+	        AutoSize = true,
+	        FlowDirection = FlowDirection.RightToLeft,
+	        Dock = DockStyle.Fill,
+	        Margin = new Padding(0, 12, 0, 0)
+	    };
+	
+	    buttonsPanel.Controls.Add(noButton);
+	    buttonsPanel.Controls.Add(yesButton);
+	
+	    TableLayoutPanel layout = new TableLayoutPanel
+	    {
+	        AutoSize = true,
+	        ColumnCount = 1,
+	        RowCount = 2,
+	        Dock = DockStyle.Fill,
+	        Margin = new Padding(0)
+	    };
+	
+	    layout.Controls.Add(messagePanel, 0, 0);
+	    layout.Controls.Add(buttonsPanel, 0, 1);
+	
+	    dialog.Controls.Add(layout);
+	    dialog.AcceptButton = noButton;
+	    dialog.CancelButton = noButton;
+	
+	    dialog.Shown += (_, _) =>
+	    {
+	        noButton.Focus();
+	    };
+	
+	    dialog.ShowDialog(this);
+	
+	    return dialog.DialogResult;
+	}
+	
+
+
+    private async Task ExcludeProcess(string processName)
+    {
+        if (closingInProgress)
+            return;
+
+        DialogResult answer = ShowLocalizedConfirmation(
+            string.Format(
+                AppStrings.Get("ConfirmProcessExclusion"),
+                processName),
+            AppStrings.Get("ConfirmExclusionTitle"),
+            MessageBoxIcon.Warning);
+
+        if (answer != DialogResult.Yes)
+            return;
+
+        if (!exclusions.TryAddProcess(processName + ".exe", out string error))
+        {
+            MessageBox.Show(
+                this,
+                string.Format(
+                    AppStrings.Get("ExclusionSaveError").Replace("\\n", Environment.NewLine),
+                    error),
+                AppStrings.Get("ExclusionErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+                        return;
+        }
+
+        await Task.Yield();
+        RefreshApps();
+    }
+
+    
+	private async Task ExcludeTitle(WindowInfo window)
+	{
+	    if (closingInProgress)
+	        return;
+	
+	    string title = window.Title;
+	
+	    int matchingWindows = grid.Rows
+	        .Cast<DataGridViewRow>()
+	        .Count(row =>
+	            row.Tag is WindowInfo other &&
+	            string.Equals(other.Title, title, StringComparison.Ordinal));
+	
+	    if (matchingWindows > 1)
+	    {
+	        DialogResult duplicateAnswer = ShowLocalizedConfirmation(
+	            string.Format(
+	                AppStrings.Get("DuplicateWindowTitleWarning").Replace("\\n", Environment.NewLine),
+	                window.ProcessName,
+	                title),
+	            AppStrings.Get("DuplicateWindowTitleWarningTitle"),
+	            MessageBoxIcon.Warning);
+	
+	        if (duplicateAnswer != DialogResult.Yes)
+	            return;
+	    }
+	
+	    DialogResult answer = ShowLocalizedConfirmation(
+	        string.Format(
+	            AppStrings.Get("ConfirmWindowExclusion").Replace("\\n", Environment.NewLine),
+	            title),
+	        AppStrings.Get("ConfirmExclusionTitle"),
+	        MessageBoxIcon.Question);
+	
+	    if (answer != DialogResult.Yes)
+	        return;
+	
+	    if (!exclusions.TryAddTitle(title, out string error))
+	    {
+	        MessageBox.Show(
+	            this,
+	            string.Format(
+	                AppStrings.Get("ExclusionSaveError").Replace("\\n", Environment.NewLine),
+	                error),
+	            AppStrings.Get("ExclusionErrorTitle"),
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Error);
+	        return;
+	    }
+	
+	    await Task.Yield();
+	    RefreshApps();
+	}
+
+
+    private void OpenExclusions()
+    {
+        if (closingInProgress)
+            return;
+
+        using ExclusionsForm form = new(exclusions, settings.Theme);
+        form.TopMost = this.TopMost;
+        if (form.ShowDialog(this) == DialogResult.OK)
+            RefreshApps();
+    }
+
+    private void SetBusy(bool busy)
+    {
+        closingInProgress = busy;
+        refreshButton.Enabled = !busy;
+        selectButton.Enabled = !busy;
+        deselectButton.Enabled = !busy;
+        invertSelectionButton.Enabled = !busy;
+        closeButton.Enabled = !busy;
+        exclusionsButton.Enabled = !busy;
+    }    
+    
+	
+	private void ApplyFontSize(int size)
+	{
+	    Font newFont = new(grid.Font.FontFamily, size, grid.Font.Style);
+	    Font newGroupFont = new(newFont, FontStyle.Bold);
+	
+	    Font oldGroupFont = groupFont;
+	
+	    grid.Font = newFont;
+	    grid.AutoResizeColumnHeadersHeight();
+	    groupFont = newGroupFont;
+	
+	    foreach (DataGridViewRow row in grid.Rows)
+	    {
+	        if (row.Tag is GroupInfo)
+	            row.DefaultCellStyle.Font = groupFont;
+	    }
+	
+	    oldGroupFont.Dispose();
+	
+	    grid.Invalidate();
+	    AdjustWindowHeight();
+	}
+	
+	
+	private void ApplyTheme()
+	{
+	    switch (settings.Theme)
+	    {
+	        case AppTheme.White:
+	            BackColor = SystemColors.Control;
+	            ForeColor = SystemColors.ControlText;
+	
+	            grid.BackgroundColor = SystemColors.Window;
+	            grid.DefaultCellStyle.BackColor = SystemColors.Window;
+	            grid.DefaultCellStyle.ForeColor = SystemColors.WindowText;
+	            grid.DefaultCellStyle.SelectionBackColor = SystemColors.Highlight;
+	            grid.DefaultCellStyle.SelectionForeColor = SystemColors.HighlightText;
+	
+	            grid.EnableHeadersVisualStyles = true;
+	            break;
+	
+	        case AppTheme.Dark:
+	            BackColor = AppTheme.DarkBackColor;
+	            ForeColor = AppTheme.DarkForeColor;
+	
+	            grid.BackgroundColor = AppTheme.DarkBackColor;
+	            grid.DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
+	            grid.DefaultCellStyle.ForeColor = AppTheme.DarkForeColor;
+	            grid.DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
+	            grid.DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
+	
+	            grid.EnableHeadersVisualStyles = false;
+	            grid.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.DarkBackColor;
+	            grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.DarkForeColor;
+	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.DarkBackColor;
+	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
+	            break;
+	
+	        case AppTheme.Dracula:
+	            BackColor = AppTheme.DraculaBackColor;
+	            ForeColor = AppTheme.DraculaForeColor;
+	
+	            grid.BackgroundColor = AppTheme.DraculaBackColor;
+	            grid.DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
+	            grid.DefaultCellStyle.ForeColor = AppTheme.DraculaWindowColor;
+	            grid.DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
+	            grid.DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
+	
+	            grid.EnableHeadersVisualStyles = false;
+	            grid.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
+	            grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.DraculaForeColor;
+	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.DraculaBackColor;
+	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.DraculaForeColor;
+	            break;
+	
+	        default: // Light : apparence actuelle
+	            BackColor = Color.FromArgb(225, 225, 225);
+	            ForeColor = SystemColors.ControlText;
+	
+	            grid.BackgroundColor = Color.FromArgb(235, 235, 235);
+	            grid.DefaultCellStyle.BackColor = Color.FromArgb(227, 227, 227);
+	            grid.DefaultCellStyle.ForeColor = SystemColors.ControlText;
+	            grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(188, 220, 244);
+	            grid.DefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
+	
+	            grid.EnableHeadersVisualStyles = false;
+	            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(225, 225, 225);
+	            grid.ColumnHeadersDefaultCellStyle.ForeColor = SystemColors.ControlText;
+	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(121, 190, 250);
+	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
+	            break;
+	    }
+	
+	    foreach (Control control in Controls)
+	        ApplyThemeToControl(control);
+	
+	    ApplyToolbarIcons();
+	
+	    Invalidate(true);
+	    grid.Invalidate(true);
+	}
+			
+			
+		
+	private void ApplyThemeToControl(Control control)
+	{
+	    switch (settings.Theme)
+	    {
+	        case AppTheme.Dark:
+	            if (control is Panel or FlowLayoutPanel)
+	            {
+	                control.BackColor = AppTheme.DarkBackColor;
+	                control.ForeColor = AppTheme.DarkForeColor;
+	            }
+	            else if (control is Label)
+	            {
+	                control.ForeColor = AppTheme.DarkForeColor;
+	            }
+	            break;
+	
+	        case AppTheme.Dracula:
+	            if (control is Panel or FlowLayoutPanel)
+	            {
+	                control.BackColor = AppTheme.DraculaBackColor;
+	                control.ForeColor = AppTheme.DraculaForeColor;
+	            }
+	            else if (control is Label)
+	            {
+	                control.ForeColor = AppTheme.DraculaForeColor;
+	            }
+	            break;
+	
+	        case AppTheme.White:
+	            if (control is Panel or FlowLayoutPanel)
+	            {
+	                control.BackColor = SystemColors.Control;
+	                control.ForeColor = SystemColors.ControlText;
+	            }
+	            else if (control is Label)
+	            {
+	                control.ForeColor = SystemColors.ControlText;
+	            }
+	            break;
+	
+	        default: // Light : apparence actuelle
+	            if (control is Panel or FlowLayoutPanel)
+	            {
+	                control.BackColor = Color.FromArgb(225, 225, 225);
+	                control.ForeColor = SystemColors.ControlText;
+	            }
+	            else if (control is Label)
+	            {
+	                control.ForeColor = SystemColors.ControlText;
+	            }
+	            break;
+	    }
+	
+	    foreach (Control child in control.Controls)
+	        ApplyThemeToControl(child);
+	}
+	
+	
+	private static List<WindowInfo> EnumerateEligibleWindows(
+	    Exclusions exclusions)
+	{
+	    var windows = new List<WindowInfo>();
+	
+	    EnumWindows((hWnd, _) =>
+	    {
+	        try
+	        {
+	            if (!IsWindowVisible(hWnd))
+	                return true;
+	
+	            int titleLength = GetWindowTextLength(hWnd);
+	
+	            if (titleLength <= 0)
+	                return true;
+	
+	            StringBuilder titleBuilder = new(titleLength + 1);
+	
+	            if (GetWindowText(hWnd, titleBuilder, titleBuilder.Capacity) <= 0)
+	                return true;
+	
+	            string title = titleBuilder.ToString().Trim();
+	
+	            if (string.IsNullOrWhiteSpace(title))
+	                return true;
+	
+	            GetWindowThreadProcessId(hWnd, out uint processId);
+	
+	            if (processId == 0 ||
+	                processId == (uint)Environment.ProcessId)
+	                return true;
+	
+	            using Process process = Process.GetProcessById((int)processId);
+	
+	            if (process.HasExited)
+	                return true;
+	
+	            string processName = process.ProcessName;
+	
+	            if (ProtectedApps.Contains(processName))
+	                return true;
+	
+	            if (exclusions.ContainsTitle(title) ||
+	                exclusions.ContainsProcess(processName + ".exe"))
+	                return true;
+	
+	            string? executablePath = null;
+	
+	            try
+	            {
+	                executablePath = process.MainModule?.FileName;
+	            }
+	            catch
+	            {
+	                // Le chemin peut être inaccessible.
+	            }
+	
+	            windows.Add(new WindowInfo(
+	                hWnd,
+	                (int)processId,
+	                processName,
+	                title,
+	                executablePath));
+	        }
+	        catch
+	        {
+	            // Ignorer les fenêtres ou processus inaccessibles.
+	        }
+	
+	        return true;
+	    }, IntPtr.Zero);
+	
+	    return windows;
+	}
+	
+	internal static void RunQuickInventory()
+	{
+	    var exclusions = new Exclusions();
+	
+	    List<WindowInfo> windows = EnumerateEligibleWindows(exclusions)
+	        .OrderBy(window => window.ProcessName, StringComparer.OrdinalIgnoreCase)
+	        .ThenBy(window => window.ProcessId)
+	        .ThenBy(window => window.Title, StringComparer.OrdinalIgnoreCase)
+	        .ToList();
+	
+	    string details = windows.Count == 0
+	        ? "Aucune fenêtre admissible détectée."
+	        : string.Join(
+	            Environment.NewLine,
+	            windows.Select(window =>
+	                $"{window.ProcessName}.exe | PID {window.ProcessId} | {window.Title}"));
+	
+	    string report =
+	        $"Inventaire Klozap — {windows.Count} fenêtre(s) admissible(s)\n\n" +
+	        details;
+	
+	    using Form form = new()
+	    {
+	        Text = "Inventaire des fenêtres — Klozap",
+	        Width = 900,
+	        Height = 650,
+	        StartPosition = FormStartPosition.CenterScreen,
+	        MinimumSize = new Size(500, 350)
+	    };
+	
+	    TextBox textBox = new()
+	    {
+	        Multiline = true,
+	        ReadOnly = true,
+	        ScrollBars = ScrollBars.Both,
+	        WordWrap = false,
+	        Dock = DockStyle.Fill,
+	        Font = new System.Drawing.Font("Consolas", 10),
+	        Text = report
+	    };
+	
+	    Button copyButton = new()
+	    {
+	        Text = "Copier l'inventaire",
+	        AutoSize = true
+	    };
+	
+	    Button closeButton = new()
+	    {
+	        Text = "Fermer",
+	        AutoSize = true
+	    };
+	
+	    copyButton.Click += (_, _) =>
+	    {
+	        Clipboard.SetText(report);
+	        MessageBox.Show(
+	            "Inventaire copié dans le presse-papiers.",
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Information);
+	    };
+	
+	    closeButton.Click += (_, _) => form.Close();
+	
+	    FlowLayoutPanel buttons = new()
+	    {
+	        Dock = DockStyle.Bottom,
+	        AutoSize = true,
+	        FlowDirection = FlowDirection.RightToLeft,
+	        Padding = new Padding(8)
+	    };
+	
+	    buttons.Controls.Add(closeButton);
+	    buttons.Controls.Add(copyButton);
+	
+	    form.Controls.Add(textBox);
+	    form.Controls.Add(buttons);
+	
+	    form.ShowDialog();
+	}
+	
+	internal static async Task RunQuickCloseAllAsync()
+	{
+	    var exclusions = new Exclusions();
+	
+	    List<WindowInfo> windows = EnumerateEligibleWindows(exclusions)
+	        .OrderBy(window => window.ProcessName, StringComparer.OrdinalIgnoreCase)
+	        .ThenBy(window => window.ProcessId)
+	        .ThenBy(window => window.Title, StringComparer.OrdinalIgnoreCase)
+	        .ToList();
+	
+	    if (windows.Count == 0)
+	    {
+	        MessageBox.Show(
+	            "Aucune fenêtre admissible à fermer.",
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Information);
+	        return;
+	    }
+	
+	    string details = string.Join(
+	        Environment.NewLine,
+	        windows.Select(window =>
+	            $"{window.ProcessName}.exe | PID {window.ProcessId} | {window.Title}"));
+	
+	    DialogResult answer = MessageBox.Show(
+	        $"Klozap a recensé {windows.Count} fenêtre(s) admissible(s).\n\n" +
+	        details +
+	        "\n\nChaque fenêtre recevra une demande de fermeture normale. " +
+	        "Les applications pourront demander confirmation pour les modifications non enregistrées.\n\n" +
+	        "Continuer ?",
+	        Program.AppName,
+	        MessageBoxButtons.YesNo,
+	        MessageBoxIcon.Warning);
+	
+	    if (answer != DialogResult.Yes)
+	        return;
+	
+	    foreach (WindowInfo window in windows)
+	        await CloseWindow(window);
+	
+	    List<WindowInfo> remaining = new();
+	
+	    foreach (WindowInfo window in windows)
+	    {
+	        if (!IsWindow(window.Handle))
+	            continue;
+	
+	        GetWindowThreadProcessId(window.Handle, out uint currentProcessId);
+	
+	        if (currentProcessId == (uint)window.ProcessId)
+	            remaining.Add(window);
+	    }
+	
+	    string result = remaining.Count == 0
+	        ? $"Les {windows.Count} fenêtre(s) recensée(s) ont disparu."
+	        : $"{windows.Count - remaining.Count} fenêtre(s) ont disparu.\n\n" +
+	          $"{remaining.Count} fenêtre(s) sont encore présentes :\n\n" +
+	          string.Join(
+	              Environment.NewLine,
+	              remaining.Select(window =>
+	                  $"{window.ProcessName}.exe | PID {window.ProcessId} | {window.Title}"));
+	
+	    MessageBox.Show(
+	        result,
+	        Program.AppName,
+	        MessageBoxButtons.OK,
+	        remaining.Count == 0
+	            ? MessageBoxIcon.Information
+	            : MessageBoxIcon.Warning);
+	}
+	
+		
+	internal static async Task RunQuickCloseAsync()
+	{
+	    var exclusions = new Exclusions();
+	
+	    List<WindowInfo> windows = EnumerateEligibleWindows(exclusions)
+	        .Where(window => string.Equals(
+	            window.ProcessName,
+	            "notepad",
+	            StringComparison.OrdinalIgnoreCase))
+	        .ToList();
+	
+	    if (windows.Count == 0)
+	    {
+	        MessageBox.Show(
+	            "Aucune fenêtre du Bloc-notes à fermer.",
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Information);
+	        return;
+	    }
+	
+	    string details = string.Join(
+	        Environment.NewLine,
+	        windows.Select(window =>
+	            $"{window.ProcessId} — {window.Title}"));
+	
+	    DialogResult answer = MessageBox.Show(
+	        $"Fermer normalement les {windows.Count} fenêtre(s) du Bloc-notes suivantes ?\n\n" +
+	        details +
+	        "\n\nLe Bloc-notes pourra demander confirmation si nécessaire.",
+	        Program.AppName,
+	        MessageBoxButtons.YesNo,
+	        MessageBoxIcon.Question);
+	
+	    if (answer != DialogResult.Yes)
+	        return;
+	
+	    foreach (WindowInfo window in windows)
+	        await CloseWindow(window);
+	
+	    List<WindowInfo> remaining =
+	        EnumerateEligibleWindows(new Exclusions())
+	            .Where(window => string.Equals(
+	                window.ProcessName,
+	                "notepad",
+	                StringComparison.OrdinalIgnoreCase))
+	            .ToList();
+	
+	    MessageBox.Show(
+	        remaining.Count == 0
+	            ? "Toutes les fenêtres recensées ont disparu."
+	            : $"{remaining.Count} fenêtre(s) du Bloc-notes sont encore détectées :\n\n" +
+	              string.Join(
+	                  Environment.NewLine,
+	                  remaining.Select(window =>
+	                      $"{window.ProcessId} — {window.Title}")),
+	        Program.AppName,
+	        MessageBoxButtons.OK,
+	        remaining.Count == 0
+	            ? MessageBoxIcon.Information
+	            : MessageBoxIcon.Warning);
+	}
+
+
+    private void RefreshApps()
+	{
+	    if (closingInProgress)
+	        return;
+	
+	    grid.Rows.Clear();
+	
+	    var groups = new Dictionary<string, List<WindowInfo>>(
+	        StringComparer.OrdinalIgnoreCase);
+	
+	    foreach (WindowInfo window in EnumerateEligibleWindows(exclusions))
+	    {
+	        if (!groups.TryGetValue(
+	            window.ProcessName,
+	            out List<WindowInfo>? processWindows))
+	        {
+	            processWindows = new List<WindowInfo>();
+	            groups[window.ProcessName] = processWindows;
+	        }
+	
+	        processWindows.Add(window);
+	    }
+
+
+        int count = 0;
+
+        foreach (var group in groups.OrderBy(
+            item => item.Key,
+            StringComparer.CurrentCultureIgnoreCase))
+        {
+            List<WindowInfo> windows = group.Value
+                .OrderBy(
+                    window => window.Title,
+                    StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            int groupIndex = grid.Rows.Add(
+            false,
+            GetProcessIcon(windows[0].ExecutablePath),
+            $"{group.Key} ({windows.Count})",
+            "",
+            "");
+
+            DataGridViewRow groupRow = grid.Rows[groupIndex];
+
+            groupRow.Tag = new GroupInfo(group.Key);
+            groupRow.DefaultCellStyle.Font = groupFont;
+
+           if (settings.Theme == AppTheme.Dark)
+           {
+               groupRow.DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
+               groupRow.DefaultCellStyle.ForeColor = AppTheme.DarkProcessColor;
+               groupRow.DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
+               groupRow.DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
+           }
+           else if (settings.Theme == AppTheme.Dracula)
+           {
+               groupRow.DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
+               groupRow.DefaultCellStyle.ForeColor = AppTheme.DraculaProcessColor;
+               groupRow.DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
+               groupRow.DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
+           }
+
+            // Aucun fond bleu : la ligne de groupe conserve
+            // le fond et les couleurs standards de la grille.
+
+	        foreach (WindowInfo window in windows)
+		{
+		    int index = grid.Rows.Add(
+		        false,
+		        DBNull.Value,
+		        "    " + window.Title,
+		        window.ProcessName + ".exe",
+		        window.ProcessId);
+		
+		    grid.Rows[index].Tag = window;
+		    if (settings.Theme == AppTheme.Dark)
+		    {
+		        grid.Rows[index].DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
+		        grid.Rows[index].DefaultCellStyle.ForeColor = AppTheme.DarkWindowColor;
+		        grid.Rows[index].DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
+		        grid.Rows[index].DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
+		    }
+		    else if (settings.Theme == AppTheme.Dracula)
+		    {
+		        grid.Rows[index].DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
+		        grid.Rows[index].DefaultCellStyle.ForeColor = AppTheme.DraculaWindowColor;
+		        grid.Rows[index].DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
+		        grid.Rows[index].DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
+		    }
+		    count++;
+		}
+	}
+        
+	infoLabel.Text = string.Format(
+	    AppStrings.Get("InfoWindowCount"),
+	    count,
+	    groups.Count);
+
+	if (Visible)
+	    AdjustWindowHeight();
+	}
+	
+	
+	private int _lastAutoSizeRowCount = -1;
+
+	private void AdjustWindowHeight(bool force = false)
+	{
+	    if (!IsHandleCreated)
+	        return;
+	
+	    int rowCount = grid.Rows.Count;
+	
+	    // Ne pas écraser un redimensionnement manuel si la liste n'a pas changé.
+	    if (!force && rowCount == _lastAutoSizeRowCount)
+	        return;
+	
+	    Rectangle workingArea = Screen.FromControl(this).WorkingArea;
+	
+	    int maxHeight = Math.Max(
+	        MinimumSize.Height,
+	        workingArea.Height - 80);
+	
+	    PerformLayout();
+	
+	    int rowsHeight = grid.Rows
+	        .Cast<DataGridViewRow>()
+	        .Where(row => row.Visible)
+	        .Sum(row => row.Height);
+	
+	    int toolbarHeight = Controls
+	        .OfType<FlowLayoutPanel>()
+	        .Where(panel => panel.Visible && panel.Dock == DockStyle.Top)
+	        .Sum(panel => panel.Height);
+
+	    int bottomHeight = Controls
+	        .OfType<Panel>()
+	        .Where(panel => panel.Visible && panel.Dock == DockStyle.Bottom)
+	        .Sum(panel => panel.Height);
+
+	    int desiredClientHeight =
+	        toolbarHeight +
+	        bottomHeight +
+	        grid.ColumnHeadersHeight +
+	        rowsHeight +
+	        12;
+	
+	    int nonClientHeight = Height - ClientSize.Height;
+	
+	    int desiredHeight = Math.Clamp(
+	        desiredClientHeight + nonClientHeight,
+	        MinimumSize.Height,
+	        maxHeight);
+	
+	    _lastAutoSizeRowCount = rowCount;
+	
+	    int tolerance = grid.RowTemplate.Height * 2;
+	
+	    if (!force && Math.Abs(desiredHeight - Height) < tolerance)
+	        return;
+	
+	    Height = desiredHeight;
+	}
+
+
+
+    private void Grid_CellValueChanged(
+        object? sender,
+        DataGridViewCellEventArgs e)
+    {
+        if (updatingSelection ||
+            e.RowIndex < 0 ||
+            e.ColumnIndex < 0 ||
+            grid.Columns[e.ColumnIndex].Name != "Selected")
+            return;
+
+        DataGridViewRow row = grid.Rows[e.RowIndex];
+
+        if (row.Tag is GroupInfo group)
+        {
+            bool selected = Convert.ToBoolean(
+                row.Cells["Selected"].Value ?? false);
+
+            updatingSelection = true;
+
+            try
+            {
+                foreach (DataGridViewRow child in grid.Rows)
+                {
+                    if (child.Tag is WindowInfo window &&
+                        string.Equals(
+                            window.ProcessName,
+                            group.ProcessName,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        child.Cells["Selected"].Value = selected;
+                    }
+                }
+            }
+            finally
+            {
+                updatingSelection = false;
+            }
+
+            UpdateGroupCheckboxes();
+        }
+        else if (row.Tag is WindowInfo)
+        {
+            UpdateGroupCheckboxes();
+        }
+    }
+
+    private void UpdateGroupCheckboxes()
+    {
+        updatingSelection = true;
+
+        try
+        {
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.Tag is not GroupInfo group)
+                    continue;
+
+                List<DataGridViewRow> children = grid.Rows
+                    .Cast<DataGridViewRow>()
+                    .Where(child =>
+                        child.Tag is WindowInfo window &&
+                        string.Equals(
+                            window.ProcessName,
+                            group.ProcessName,
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                int selectedCount = children.Count(child =>
+                    Convert.ToBoolean(
+                        child.Cells["Selected"].Value ?? false));
+
+                row.Cells["Selected"].Value =
+                    children.Count > 0 &&
+                    selectedCount == children.Count;
+            }
+        }
+        finally
+        {
+            updatingSelection = false;
+        }
+    }
+
+    private void SelectAll(bool selected)
+    {
+        if (closingInProgress)
+            return;
+
+        updatingSelection = true;
+
+        try
+        {
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.Tag is WindowInfo)
+                    row.Cells["Selected"].Value = selected;
+            }
+        }
+        finally
+        {
+            updatingSelection = false;
+        }
+
+        UpdateGroupCheckboxes();
+        grid.EndEdit();
+    }
+    
+    private void InvertSelection()
+	{
+	    if (closingInProgress)
+	        return;
+	
+	    grid.EndEdit();
+	
+	    updatingSelection = true;
+	
+	    try
+	    {
+	        foreach (DataGridViewRow row in grid.Rows)
+	        {
+	            if (row.Tag is WindowInfo)
+	            {
+	                bool selected = Convert.ToBoolean(
+	                    row.Cells["Selected"].Value ?? false);
+	
+	                row.Cells["Selected"].Value = !selected;
+	            }
+	        }
+	    }
+	    finally
+	    {
+	        updatingSelection = false;
+	    }
+	
+	    UpdateGroupCheckboxes();
+	}
+
+    private async Task CloseSelectedApps()
+    {
+        if (closingInProgress)
+            return;
+
+        grid.EndEdit();
+
+        List<WindowInfo> windows = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Where(row =>
+                row.Tag is WindowInfo &&
+                Convert.ToBoolean(row.Cells["Selected"].Value ?? false))
+            .Select(row => (WindowInfo)row.Tag!)
+            .ToList();
+
+        if (windows.Count == 0)
+        {
+            MessageBox.Show(
+                this,
+                AppStrings.Get("SelectAtLeastOneWindow"),
+                Program.AppName,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+            return;
+        }
+
+        SetBusy(true);
+
+        try
+        {
+            foreach (WindowInfo window in windows)
+                await CloseWindow(window);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshApps();
+        }
+    }
+
+    private static async Task CloseWindow(WindowInfo window)
+    {
+        try
+        {
+            if (!IsWindow(window.Handle))
+                return;
+
+            GetWindowThreadProcessId(window.Handle, out uint currentProcessId);
+
+            // Évite d'envoyer WM_CLOSE à un handle réutilisé par un autre processus.
+            if (currentProcessId != (uint)window.ProcessId)
+                return;
+
+            using Process process = Process.GetProcessById(window.ProcessId);
+
+            if (process.HasExited ||
+                ProtectedApps.Contains(process.ProcessName))
+                return;
+
+            if (!PostMessage(
+                window.Handle,
+                WM_CLOSE,
+                IntPtr.Zero,
+                IntPtr.Zero))
+                return;
+
+            for (int i = 0; i < 150; i++)
+            {
+                await Task.Delay(100);
+
+                if (!IsWindow(window.Handle))
+                    return;
+
+                GetWindowThreadProcessId(
+                    window.Handle,
+                    out uint currentProcessIdAfterWait);
+
+                if (currentProcessIdAfterWait != (uint)window.ProcessId)
+                    return;
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Le processus s'est terminé entre-temps.
+        }
+        catch (InvalidOperationException)
+        {
+            // Le processus n'est plus accessible.
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Accès refusé.
+        }
+    }
+    
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+
+        if (e.Cancel)
+            return;
+
+        Rectangle bounds = WindowState == FormWindowState.Normal
+            ? Bounds
+            : RestoreBounds;
+
+        settings.WindowX = bounds.X;
+        settings.WindowY = bounds.Y;
+        settings.WindowWidth = bounds.Width;
+        settings.WindowHeight = bounds.Height;
+
+        settings.Save();
+    }
+
+    protected override void Dispose(bool disposing)
+	{
+	    if (disposing)
+	    {
+	        groupFont.Dispose();
+	        genericProcessIcon.Dispose();
+	
+	        foreach (Image? image in processIconCache.Values)
+	            image?.Dispose();
+	
+	        processIconCache.Clear();
+	
+	        foreach (Image image in toolbarIcons)
+	            image.Dispose();
+	
+	        toolbarIcons.Clear();
+	        toolbarToolTip.Dispose();
+	    }
+	
+	    base.Dispose(disposing);
+	}
+}
