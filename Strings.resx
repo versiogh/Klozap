@@ -371,4 +371,52 @@
   <data name="ThemeDracula" xml:space="preserve">
     <value>Dracula</value>
   </data>
+  <data name="SnapshotSelectionTitle" xml:space="preserve">
+    <value>Sélection des documents — Snapshot</value>
+  </data>
+  <data name="SnapshotSelectionDescription" xml:space="preserve">
+    <value>Coche les fichiers à inclure dans ton Snapshot. Seuls les chemins de fichiers trouvés dans la ligne de commande d’un processus sont proposés à ce stade. Aucun Snapshot n’est encore enregistré.</value>
+  </data>
+  <data name="SnapshotColumnInclude" xml:space="preserve">
+    <value>Inclure</value>
+  </data>
+  <data name="SnapshotColumnDocument" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="SnapshotColumnApplication" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="SnapshotColumnWindow" xml:space="preserve">
+    <value>Fenêtre</value>
+  </data>
+  <data name="SnapshotColumnPath" xml:space="preserve">
+    <value>Chemin du fichier</value>
+  </data>
+  <data name="SnapshotSelectAll" xml:space="preserve">
+    <value>Tout sélectionner</value>
+  </data>
+  <data name="SnapshotDeselectAll" xml:space="preserve">
+    <value>Tout désélectionner</value>
+  </data>
+  <data name="SnapshotCopyPaths" xml:space="preserve">
+    <value>Copier les chemins sélectionnés</value>
+  </data>
+  <data name="SnapshotClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="SnapshotNoDocuments" xml:space="preserve">
+    <value>Aucun chemin de fichier exploitable n’a été trouvé dans les lignes de commande des fenêtres admissibles.</value>
+  </data>
+  <data name="SnapshotNoSelection" xml:space="preserve">
+    <value>Sélectionne au moins un document.</value>
+  </data>
+  <data name="SnapshotPathsCopied" xml:space="preserve">
+    <value>{0} chemin(s) copié(s) dans le presse-papiers.</value>
+  </data>
+  <data name="SnapshotSelectedCount" xml:space="preserve">
+    <value>{0} sélectionné(s) sur {1}</value>
+  </data>
+  <data name="SnapshotDiscoveryError" xml:space="preserve">
+    <value>Impossible de récupérer les chemins des documents.</value>
+  </data>
 </root>
