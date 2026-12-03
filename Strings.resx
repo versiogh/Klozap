@@ -470,4 +470,59 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Coche ou décoche tous les éléments de ce groupe</value>
   </data>
+
+  <data name="SnapshotManage" xml:space="preserve">
+    <value>Gérer les snapshots</value>
+  </data>
+  <data name="SnapshotManageTitle" xml:space="preserve">
+    <value>Gestion des snapshots</value>
+  </data>
+  <data name="SnapshotManageDescription" xml:space="preserve">
+    <value>Sélectionnez un snapshot pour afficher les actions disponibles.</value>
+  </data>
+  <data name="SnapshotManageColumnName" xml:space="preserve">
+    <value>Nom du fichier</value>
+  </data>
+  <data name="SnapshotManageColumnDate" xml:space="preserve">
+    <value>Dernière modification</value>
+  </data>
+  <data name="SnapshotManageColumnSize" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="SnapshotManageDelete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="SnapshotManageRestore" xml:space="preserve">
+    <value>Restaurer</value>
+  </data>
+  <data name="SnapshotManageShortcut" xml:space="preserve">
+    <value>Créer un raccourci sur le Bureau</value>
+  </data>
+  <data name="SnapshotManageEmpty" xml:space="preserve">
+    <value>Aucun snapshot enregistré.</value>
+  </data>
+  <data name="SnapshotManageCount" xml:space="preserve">
+    <value>Snapshots disponibles : {0}</value>
+  </data>
+  <data name="SnapshotManageRestoreUnavailable" xml:space="preserve">
+    <value>La restauration sera disponible après l’implémentation du moteur de restauration.</value>
+  </data>
+  <data name="SnapshotManageShortcutUnavailable" xml:space="preserve">
+    <value>Les raccourcis seront disponibles après l’implémentation du moteur de restauration.</value>
+  </data>
+  <data name="SnapshotManageDeleteTitle" xml:space="preserve">
+    <value>Confirmer la suppression</value>
+  </data>
+  <data name="SnapshotManageDeleteConfirm" xml:space="preserve">
+    <value>Supprimer définitivement le snapshot « {0} » ?</value>
+  </data>
+  <data name="SnapshotManageDeleteError" xml:space="preserve">
+    <value>Impossible de supprimer le snapshot :\n\n{0}</value>
+  </data>
+  <data name="SnapshotManageListError" xml:space="preserve">
+    <value>Impossible de lire la liste des snapshots :\n\n{0}</value>
+  </data>
+  <data name="SnapshotManageErrorTitle" xml:space="preserve">
+    <value>Erreur de gestion des snapshots</value>
+  </data>
 </root>
