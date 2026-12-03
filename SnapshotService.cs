@@ -26,7 +26,7 @@ internal sealed record SnapshotEntry(
 
 internal static class SnapshotService
 {
-    private static readonly string SnapshotFolder = Path.Combine(
+    internal static readonly string SnapshotFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Klozap",
         "Snapshots");
