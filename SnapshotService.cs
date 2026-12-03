@@ -28,7 +28,7 @@ internal static class SnapshotService
 {
     private static readonly string SnapshotFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CloseAllApps",
+        "Klozap",
         "Snapshots");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
