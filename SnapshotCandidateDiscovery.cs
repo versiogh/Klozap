@@ -11,13 +11,20 @@ internal sealed record SnapshotWindow(
     string Title,
     string? ExecutablePath);
 
+internal enum SnapshotCandidateKind
+{
+    Document,
+    Application
+}
+
 internal sealed record SnapshotCandidate(
     int ProcessId,
     string ProcessName,
-    string DocumentName,
-    string DocumentPath,
+    string ItemName,
+    string? DocumentPath,
     string WindowTitle,
-    string? ExecutablePath);
+    string? ExecutablePath,
+    SnapshotCandidateKind Kind);
 
 internal static class SnapshotCandidateDiscovery
 {
@@ -118,23 +125,32 @@ internal static class SnapshotCandidateDiscovery
             .GroupBy(window => window.ProcessId)
             .ToDictionary(group => group.Key, group => group.ToList());
 
-        List<SnapshotCandidate> candidates = new();
-        HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
-
+        Dictionary<int, ProcessRecord> processRecords = new();
         foreach (JsonElement element in records)
         {
             ProcessRecord? record = element.Deserialize<ProcessRecord>();
+            if (record != null && record.ProcessId > 0 &&
+                windowsByProcess.ContainsKey(record.ProcessId))
+            {
+                processRecords[record.ProcessId] = record;
+            }
+        }
 
-            if (record == null ||
-                record.ProcessId <= 0 ||
-                string.IsNullOrWhiteSpace(record.CommandLine) ||
+        List<SnapshotCandidate> candidates = new();
+        HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<int> processesWithDocuments = new();
+
+        foreach (ProcessRecord record in processRecords.Values)
+        {
+            // Une ligne de commande null ou vide n'est pas une erreur :
+            // elle signifie simplement qu'aucun document n'est détectable ainsi.
+            if (string.IsNullOrWhiteSpace(record.CommandLine) ||
                 !windowsByProcess.TryGetValue(record.ProcessId, out List<SnapshotWindow>? processWindows))
             {
                 continue;
             }
 
             List<string> arguments = ParseCommandLine(record.CommandLine);
-
             if (arguments.Count < 2)
                 continue;
 
@@ -144,7 +160,6 @@ internal static class SnapshotCandidateDiscovery
                     continue;
 
                 string path;
-
                 try
                 {
                     path = Path.GetFullPath(argument);
@@ -155,12 +170,10 @@ internal static class SnapshotCandidateDiscovery
                 }
 
                 string uniqueKey = $"{record.ProcessId}|{path}";
-
                 if (!seenPaths.Add(uniqueKey))
                     continue;
 
                 string fileName = Path.GetFileName(path);
-
                 SnapshotWindow? matchingWindow = processWindows.FirstOrDefault(window =>
                     window.Title.Contains(fileName, StringComparison.OrdinalIgnoreCase));
 
@@ -178,13 +191,51 @@ internal static class SnapshotCandidateDiscovery
                     fileName,
                     path,
                     windowTitle,
-                    record.ExecutablePath ?? processWindows[0].ExecutablePath));
+                    record.ExecutablePath ?? processWindows[0].ExecutablePath,
+                    SnapshotCandidateKind.Document));
+
+                processesWithDocuments.Add(record.ProcessId);
+            }
+        }
+
+        // Les fenêtres sans chemin de document exploitable restent proposées
+        // comme applications, afin que leur propre mécanisme puisse restaurer
+        // une session (par exemple Firefox ou SumatraPDF).
+        foreach (IGrouping<int, SnapshotWindow> processGroup in windows.GroupBy(window => window.ProcessId))
+        {
+            if (processesWithDocuments.Contains(processGroup.Key))
+                continue;
+
+            processRecords.TryGetValue(processGroup.Key, out ProcessRecord? record);
+            string? executablePath = record?.ExecutablePath
+                ?? processGroup.Select(window => window.ExecutablePath)
+                    .FirstOrDefault(path => !string.IsNullOrWhiteSpace(path));
+
+            // Sans chemin d'exécutable, l'application ne peut pas être relancée
+            // de manière fiable : on ignore simplement cette entrée.
+            if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
+                continue;
+
+            string processName = record?.Name
+                ?? processGroup.First().ProcessName + ".exe";
+
+            foreach (SnapshotWindow window in processGroup)
+            {
+                candidates.Add(new SnapshotCandidate(
+                    window.ProcessId,
+                    processName,
+                    window.Title,
+                    null,
+                    window.Title,
+                    executablePath,
+                    SnapshotCandidateKind.Application));
             }
         }
 
         return candidates
-            .OrderBy(candidate => candidate.ProcessName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(candidate => candidate.DocumentPath, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(candidate => candidate.Kind)
+            .ThenBy(candidate => candidate.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(candidate => candidate.DocumentPath ?? candidate.WindowTitle, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
