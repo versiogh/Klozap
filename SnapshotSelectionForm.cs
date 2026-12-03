@@ -131,7 +131,7 @@ internal sealed class SnapshotSelectionForm : Form
                 string path = candidate.DocumentPath ?? candidate.ExecutablePath ?? string.Empty;
 
                 int rowIndex = grid.Rows.Add(
-                    true,
+                    false,
                     displayName,
                     candidate.ProcessName,
                     candidate.WindowTitle,
@@ -167,26 +167,46 @@ internal sealed class SnapshotSelectionForm : Form
 
         Button selectAllButton = new()
         {
-            Text = getText("SnapshotSelectAll"),
-            AutoSize = true
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon("select_all.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotSelectAll")
         };
 
         Button deselectAllButton = new()
         {
-            Text = getText("SnapshotDeselectAll"),
-            AutoSize = true
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon("select_none.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotDeselectAll")
         };
 
         Button copyButton = new()
         {
-            Text = getText("SnapshotCopyPaths"),
-            AutoSize = true
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon("snapshot.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotCopyPaths")
         };
 
         Button closeButton = new()
         {
-            Text = getText("SnapshotClose"),
-            AutoSize = true,
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon("close.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotClose"),
             DialogResult = DialogResult.Cancel
         };
 
@@ -196,7 +216,16 @@ internal sealed class SnapshotSelectionForm : Form
         closeButton.Click += (_, _) => Close();
 
         statusLabel.AutoSize = true;
-        statusLabel.Padding = new Padding(10, 8, 10, 8);
+        statusLabel.Padding = new Padding(4, 8, 12, 8);
+
+        ToolTip buttonToolTip = new()
+        {
+            ShowAlways = true
+        };
+        buttonToolTip.SetToolTip(selectAllButton, getText("SnapshotSelectAll"));
+        buttonToolTip.SetToolTip(deselectAllButton, getText("SnapshotDeselectAll"));
+        buttonToolTip.SetToolTip(copyButton, getText("SnapshotCopyPaths"));
+        buttonToolTip.SetToolTip(closeButton, getText("SnapshotClose"));
 
         FlowLayoutPanel buttons = new()
         {
@@ -204,7 +233,8 @@ internal sealed class SnapshotSelectionForm : Form
             AutoSize = true,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = true,
-            Padding = new Padding(8),
+            Padding = new Padding(4),
+            Margin = new Padding(0),
             BackColor = Color.FromArgb(225, 225, 225)
         };
 
@@ -225,22 +255,18 @@ internal sealed class SnapshotSelectionForm : Form
         layout.Controls.Add(description, 0, 0);
         layout.Controls.Add(grid, 0, 1);
 
-        Panel footer = new()
+        FlowLayoutPanel footer = new()
         {
             Dock = DockStyle.Fill,
-            MinimumSize = new Size(0, 52),
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
             Padding = new Padding(6),
             BackColor = Color.FromArgb(225, 225, 225)
         };
 
-        statusLabel.Dock = DockStyle.Left;
-        statusLabel.AutoSize = true;
-        buttons.Dock = DockStyle.Right;
-        buttons.AutoSize = true;
-        buttons.WrapContents = false;
-        buttons.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        footer.Controls.Add(buttons);
         footer.Controls.Add(statusLabel);
+        footer.Controls.Add(buttons);
         layout.Controls.Add(footer, 0, 2);
 
         Controls.Add(layout);
@@ -258,6 +284,25 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+    }
+
+    private static Image LoadSnapshotIcon(string fileName)
+    {
+        string resourceName = $"CloseAllApps.{fileName}";
+        using Stream? stream = typeof(SnapshotSelectionForm).Assembly
+            .GetManifestResourceStream(resourceName);
+
+        if (stream is null)
+            throw new InvalidOperationException($"Ressource introuvable : {resourceName}");
+
+        using Image source = Image.FromStream(stream);
+        Bitmap icon = new(20, 20);
+        using Graphics graphics = Graphics.FromImage(icon);
+        graphics.Clear(Color.Transparent);
+        graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+        graphics.DrawImage(source, new Rectangle(0, 0, 20, 20));
+        return icon;
     }
 
     private void SetAllChecked(bool value)
