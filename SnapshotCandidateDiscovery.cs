@@ -9,7 +9,13 @@ internal sealed record SnapshotWindow(
     int ProcessId,
     string ProcessName,
     string Title,
-    string? ExecutablePath);
+    string? ExecutablePath,
+    int WindowX = 0,
+    int WindowY = 0,
+    int WindowWidth = 0,
+    int WindowHeight = 0,
+    bool IsMinimized = false,
+    bool IsMaximized = false);
 
 internal enum SnapshotCandidateKind
 {
@@ -24,7 +30,14 @@ internal sealed record SnapshotCandidate(
     string? DocumentPath,
     string WindowTitle,
     string? ExecutablePath,
-    SnapshotCandidateKind Kind);
+    SnapshotCandidateKind Kind,
+    string[]? LaunchArguments = null,
+    int WindowX = 0,
+    int WindowY = 0,
+    int WindowWidth = 0,
+    int WindowHeight = 0,
+    bool IsMinimized = false,
+    bool IsMaximized = false);
 
 internal static class SnapshotCandidateDiscovery
 {
@@ -192,7 +205,14 @@ internal static class SnapshotCandidateDiscovery
                     path,
                     windowTitle,
                     record.ExecutablePath ?? processWindows[0].ExecutablePath,
-                    SnapshotCandidateKind.Document));
+                    SnapshotCandidateKind.Document,
+                    arguments.Skip(1).ToArray(),
+                    matchingWindow?.WindowX ?? 0,
+                    matchingWindow?.WindowY ?? 0,
+                    matchingWindow?.WindowWidth ?? 0,
+                    matchingWindow?.WindowHeight ?? 0,
+                    matchingWindow?.IsMinimized ?? false,
+                    matchingWindow?.IsMaximized ?? false));
 
                 processesWithDocuments.Add(record.ProcessId);
             }
@@ -228,7 +248,16 @@ internal static class SnapshotCandidateDiscovery
                     null,
                     window.Title,
                     executablePath,
-                    SnapshotCandidateKind.Application));
+                    SnapshotCandidateKind.Application,
+                    record?.CommandLine is string commandLine
+                        ? ParseCommandLine(commandLine).Skip(1).ToArray()
+                        : Array.Empty<string>(),
+                    window.WindowX,
+                    window.WindowY,
+                    window.WindowWidth,
+                    window.WindowHeight,
+                    window.IsMinimized,
+                    window.IsMaximized));
             }
         }
 
