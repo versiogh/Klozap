@@ -1,0 +1,23 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+
+# IDE / tooling
+.vscode/
+.idea/
+
+# User-specific files
+*.user
+*.sln.docstates
+
+# OS-generated files
+.DS_Store
+Thumbs.db
