@@ -184,6 +184,21 @@ public sealed class MainForm : Form
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(
+        IntPtr hWnd,
+        IntPtr hWndInsertAfter,
+        int x,
+        int y,
+        int cx,
+        int cy,
+        uint uFlags);
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_SHOWWINDOW = 0x0040;
     
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -1522,8 +1537,16 @@ public sealed class MainForm : Form
 	        noButton.Focus();
             if (this.TopMost)
             {
-                dialog.TopMost = false;
                 dialog.TopMost = true;
+                SetWindowPos(
+                    dialog.Handle,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+                SetForegroundWindow(dialog.Handle);
                 dialog.Activate();
             }
 	    };
