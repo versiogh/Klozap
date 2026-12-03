@@ -256,7 +256,7 @@ internal sealed class SnapshotSelectionForm : Form
             Size = new Size(36, 32),
             FlatStyle = FlatStyle.Flat,
             FlatAppearance = { BorderSize = 0 },
-            Image = LoadSnapshotIcon("cancel.png"),
+            Image = LoadSnapshotIcon(IsDarkTheme ? "cancelb.png" : "cancel.png"),
             ImageAlign = ContentAlignment.MiddleCenter,
             AccessibleName = getText("SnapshotClose"),
             DialogResult = DialogResult.Cancel
@@ -335,6 +335,7 @@ internal sealed class SnapshotSelectionForm : Form
         layout.Controls.Add(footer, 0, 2);
 
         Controls.Add(layout);
+        RegisterOutsideGridMouseDown(this);
         ApplySnapshotTheme(footer);
         PositionToolbar();
         Shown += (_, _) =>
@@ -356,6 +357,22 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+    }
+
+    private void RegisterOutsideGridMouseDown(Control control)
+    {
+        if (control == grid)
+            return;
+
+        control.MouseDown += (_, _) =>
+        {
+            if (grid.SelectedRows.Count > 0)
+                grid.ClearSelection();
+            grid.CurrentCell = null;
+        };
+
+        foreach (Control child in control.Controls)
+            RegisterOutsideGridMouseDown(child);
     }
 
     private void RestoreSnapshotBounds()
