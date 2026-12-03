@@ -1,11 +1,48 @@
 # Klozap
 
-Klozap is a Windows utility for requesting normal closure of selected applications.
+Klozap is a lightweight Windows utility for reviewing and closing application windows.
 
-## Downloads
+## Features
 
-Download the Windows executables from the [GitHub Releases](https://github.com/versiogh/Klozap/releases) page.
+- Lists visible windows and groups them by process.
+- Selects, deselects, or inverts the selection of windows.
+- Requests that selected windows close normally; it does not forcibly terminate their processes.
+- Provides context-menu actions to show a window, inspect its details, list a process's windows, or exclude a process/window title from the list.
+- Saves window-title and process-name exclusions between runs.
+- Offers White, Light, Dark, and Dracula themes, French and English interface languages, adjustable font size, and an always-on-top option.
+- Can create a desktop shortcut for quick closing without opening the main interface.
+- Saves application preferences and exclusions under `%LocalAppData%\CloseAllApps`.
+
+## Download
+
+Open the [Releases page](https://github.com/versiogh/Klozap/releases) and download one of the Windows executables attached to the latest release:
+
+- **Self-contained** (`Klozap-1.0.0-win-x64-self-contained.exe`): includes the .NET runtime required by the application.
+- **Framework-dependent** (`Klozap-1.0.0-win-x64-framework-dependent.exe`): smaller download; requires the .NET 8 Desktop Runtime for Windows x64.
+
+Both builds target 64-bit Windows. The framework-dependent build is intended for systems where the required .NET Desktop Runtime is already installed.
+
+## Build from source
+
+Requirements:
+
+- Windows
+- .NET 8 SDK
+
+Clone the repository and build the project in Release configuration:
+
+```powershell
+git clone https://github.com/versiogh/Klozap.git
+cd Klozap
+dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+The command above publishes a self-contained, single-file Windows x64 build. For a framework-dependent single-file build, use:
+
+```powershell
+dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+```
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Klozap is distributed under the MIT License. See [LICENSE](LICENSE).
