@@ -91,18 +91,50 @@ internal sealed class SnapshotSelectionForm : Form
             SortMode = DataGridViewColumnSortMode.NotSortable
         });
 
-        foreach (SnapshotCandidate candidate in candidates)
+        foreach (SnapshotCandidateKind kind in Enum.GetValues<SnapshotCandidateKind>())
         {
-            int rowIndex = grid.Rows.Add(
-                true,
-                candidate.DocumentName,
-                candidate.ProcessName,
-                candidate.WindowTitle,
-                candidate.DocumentPath);
+            List<SnapshotCandidate> group = candidates
+                .Where(candidate => candidate.Kind == kind)
+                .ToList();
 
-            grid.Rows[rowIndex].Tag = candidate;
-            grid.Rows[rowIndex].Cells["Path"].ToolTipText = candidate.DocumentPath;
-            grid.Rows[rowIndex].Cells["Window"].ToolTipText = candidate.WindowTitle;
+            if (group.Count == 0)
+                continue;
+
+            int sectionIndex = grid.Rows.Add(
+                false,
+                getText(kind == SnapshotCandidateKind.Document
+                    ? "SnapshotDocumentsGroup"
+                    : "SnapshotApplicationsGroup"),
+                "",
+                "",
+                "");
+
+            DataGridViewRow sectionRow = grid.Rows[sectionIndex];
+            sectionRow.Tag = kind;
+            sectionRow.ReadOnly = true;
+            sectionRow.DefaultCellStyle.Font = new Font(grid.Font, FontStyle.Bold);
+            sectionRow.DefaultCellStyle.BackColor = SystemColors.Control;
+            sectionRow.DefaultCellStyle.ForeColor = SystemColors.ControlText;
+
+            foreach (SnapshotCandidate candidate in group)
+            {
+                string displayName = candidate.Kind == SnapshotCandidateKind.Document
+                    ? candidate.ItemName
+                    : getText("SnapshotApplicationOnly");
+
+                string path = candidate.DocumentPath ?? candidate.ExecutablePath ?? string.Empty;
+
+                int rowIndex = grid.Rows.Add(
+                    true,
+                    displayName,
+                    candidate.ProcessName,
+                    candidate.WindowTitle,
+                    path);
+
+                grid.Rows[rowIndex].Tag = candidate;
+                grid.Rows[rowIndex].Cells["Path"].ToolTipText = path;
+                grid.Rows[rowIndex].Cells["Window"].ToolTipText = candidate.WindowTitle;
+            }
         }
 
         grid.CurrentCellDirtyStateChanged += (_, _) =>
@@ -207,7 +239,10 @@ internal sealed class SnapshotSelectionForm : Form
     private void SetAllChecked(bool value)
     {
         foreach (DataGridViewRow row in grid.Rows)
-            row.Cells["Include"].Value = value;
+        {
+            if (row.Tag is SnapshotCandidate)
+                row.Cells["Include"].Value = value;
+        }
 
         UpdateStatus(grid.Rows.Count);
     }
@@ -216,7 +251,10 @@ internal sealed class SnapshotSelectionForm : Form
     {
         List<string> paths = grid.Rows
             .Cast<DataGridViewRow>()
-            .Where(row => row.Cells["Include"].Value is bool selected && selected)
+            .Where(row =>
+                row.Tag is SnapshotCandidate &&
+                row.Cells["Include"].Value is bool selected &&
+                selected)
             .Select(row => row.Cells["Path"].Value?.ToString())
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Cast<string>()
@@ -247,7 +285,10 @@ internal sealed class SnapshotSelectionForm : Form
     {
         int selected = grid.Rows
             .Cast<DataGridViewRow>()
-            .Count(row => row.Cells["Include"].Value is bool value && value);
+            .Count(row =>
+                row.Tag is SnapshotCandidate &&
+                row.Cells["Include"].Value is bool value &&
+                value);
 
         statusLabel.Text = string.Format(
             getText("SnapshotSelectedCount"),
