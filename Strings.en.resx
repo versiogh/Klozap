@@ -415,7 +415,7 @@
     <value>{0} path(s) copied to the clipboard.</value>
   </data>
   <data name="SnapshotSelectedCount" xml:space="preserve">
-    <value>{0} item(s) selected out of {1}</value>
+    <value>Selected items: {0}/{1}</value>
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Unable to retrieve document paths.</value>
