@@ -43,7 +43,7 @@ internal static class Program
 	if (args.Any(arg => string.Equals(
 	    arg, "--snapshot-select", StringComparison.OrdinalIgnoreCase)))
 	{
-	    MainForm.RunSnapshotSelection();
+	    MainForm.RunSnapshotSelection(settings.Theme)
 	    return;
 	}
 	
@@ -1864,7 +1864,7 @@ public sealed class MainForm : Form
 	    return windows;
 	}
 	
-	internal static void RunSnapshotSelection()
+	internal static void RunSnapshotSelection(string theme)
 	{
 	    try
 	    {
@@ -1878,7 +1878,7 @@ public sealed class MainForm : Form
 	                window.Title,
 	                window.ExecutablePath)));
 
-	        using SnapshotSelectionForm form = new(candidates, AppStrings.Get);
+	        using SnapshotSelectionForm form = new(candidates, AppStrings.Get, theme);
 	        form.ShowDialog();
 	    }
 	    catch (Exception ex)
