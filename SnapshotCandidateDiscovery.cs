@@ -54,7 +54,7 @@ internal static class SnapshotCandidateDiscovery
 
         string script =
             "$ErrorActionPreference = 'Stop'; " +
-            "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); " +
+            "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); " +
             $"$ids = @({ids}); " +
             "Get-CimInstance -ClassName Win32_Process | " +
             "Where-Object { $_.ProcessId -in $ids -and " +
