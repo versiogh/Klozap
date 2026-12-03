@@ -250,6 +250,17 @@ internal sealed class SnapshotSelectionForm : Form
             AccessibleName = getText("Snapshot")
         };
 
+        Button manageButton = new()
+        {
+            AutoSize = false,
+            Size = new Size(36, 32),
+            FlatStyle = FlatStyle.Flat,
+            FlatAppearance = { BorderSize = 0 },
+            Image = LoadSnapshotIcon(IsDarkTheme ? "snapmanageb.png" : "snapmanage.png"),
+            ImageAlign = ContentAlignment.MiddleCenter,
+            AccessibleName = getText("SnapshotManage")
+        };
+
         Button closeButton = new()
         {
             AutoSize = false,
@@ -266,6 +277,11 @@ internal sealed class SnapshotSelectionForm : Form
         deselectAllButton.Click += (_, _) => SetAllChecked(false);
         invertButton.Click += (_, _) => InvertSelection();
         copyButton.Click += (_, _) => ConfirmSnapshotAction();
+        manageButton.Click += (_, _) =>
+        {
+            using SnapshotManagementForm form = new(getText, settings);
+            form.ShowDialog(this);
+        };
         closeButton.Click += (_, _) => Close();
 
         statusLabel.AutoSize = true;
@@ -279,6 +295,7 @@ internal sealed class SnapshotSelectionForm : Form
         buttonToolTip.SetToolTip(deselectAllButton, getText("SnapshotDeselectAll"));
         buttonToolTip.SetToolTip(invertButton, getText("SnapshotInvertSelection"));
         buttonToolTip.SetToolTip(copyButton, getText("Snapshot"));
+        buttonToolTip.SetToolTip(manageButton, getText("SnapshotManage"));
         buttonToolTip.SetToolTip(closeButton, getText("SnapshotClose"));
 
         FlowLayoutPanel buttons = new()
@@ -295,6 +312,7 @@ internal sealed class SnapshotSelectionForm : Form
         buttons.Controls.Add(deselectAllButton);
         buttons.Controls.Add(invertButton);
         buttons.Controls.Add(copyButton);
+        buttons.Controls.Add(manageButton);
         buttons.Controls.Add(closeButton);
 
         TableLayoutPanel layout = new()
