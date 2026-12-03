@@ -7,25 +7,30 @@ internal sealed class SnapshotSelectionForm : Form
 {
     private readonly Func<string, string> getText;
     private readonly IReadOnlyList<SnapshotCandidate> candidates;
+    private readonly AppSettings settings;
     private readonly string theme;
     private readonly DataGridView grid = new();
+    private bool hasSavedBounds;
     private readonly Label statusLabel = new();
     private bool updatingChecks;
 
     internal SnapshotSelectionForm(
         IReadOnlyList<SnapshotCandidate> candidates,
         Func<string, string> getText,
-        string theme)
+        AppSettings settings)
     {
         this.getText = getText;
         this.candidates = candidates;
-        this.theme = theme;
+        this.settings = settings;
+        this.theme = settings.Theme;
+        TopMost = settings.AlwaysOnTop;
 
         Text = getText("SnapshotSelectionTitle");
         Width = 1120;
         Height = 620;
         MinimumSize = new Size(800, 200);
         StartPosition = FormStartPosition.CenterScreen;
+        RestoreSnapshotBounds();
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         Label description = new()
@@ -332,7 +337,11 @@ internal sealed class SnapshotSelectionForm : Form
         Controls.Add(layout);
         ApplySnapshotTheme(footer);
         PositionToolbar();
-        Shown += (_, _) => FitHeightToRows();
+        Shown += (_, _) =>
+        {
+            if (!hasSavedBounds)
+                FitHeightToRows();
+        };
         AcceptButton = copyButton;
         CancelButton = closeButton;
 
@@ -347,6 +356,49 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+    }
+
+    private void RestoreSnapshotBounds()
+    {
+        if (!settings.SnapshotWindowX.HasValue ||
+            !settings.SnapshotWindowY.HasValue ||
+            !settings.SnapshotWindowWidth.HasValue ||
+            !settings.SnapshotWindowHeight.HasValue)
+            return;
+
+        Rectangle savedBounds = new(
+            settings.SnapshotWindowX.Value,
+            settings.SnapshotWindowY.Value,
+            settings.SnapshotWindowWidth.Value,
+            settings.SnapshotWindowHeight.Value);
+
+        Screen? targetScreen = Screen.AllScreens.FirstOrDefault(screen =>
+            screen.WorkingArea.IntersectsWith(savedBounds));
+        if (targetScreen is null)
+            return;
+
+        Rectangle area = targetScreen.WorkingArea;
+        int restoredWidth = Math.Clamp(savedBounds.Width, MinimumSize.Width, area.Width);
+        int restoredHeight = Math.Clamp(savedBounds.Height, MinimumSize.Height, area.Height);
+        int restoredX = Math.Clamp(savedBounds.X, area.Left, area.Right - restoredWidth);
+        int restoredY = Math.Clamp(savedBounds.Y, area.Top, area.Bottom - restoredHeight);
+
+        Bounds = new Rectangle(restoredX, restoredY, restoredWidth, restoredHeight);
+        hasSavedBounds = true;
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (e.Cancel)
+            return;
+
+        Rectangle bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        settings.SnapshotWindowX = bounds.X;
+        settings.SnapshotWindowY = bounds.Y;
+        settings.SnapshotWindowWidth = bounds.Width;
+        settings.SnapshotWindowHeight = bounds.Height;
+        settings.Save();
     }
 
     private void FitHeightToRows()
@@ -463,10 +515,23 @@ internal sealed class SnapshotSelectionForm : Form
         {
             if (row.Tag is SnapshotCandidateKind)
             {
+                Color processColor = string.Equals(theme, AppTheme.Dark, StringComparison.OrdinalIgnoreCase)
+                    ? AppTheme.DarkProcessColor
+                    : string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase)
+                        ? AppTheme.DraculaProcessColor
+                        : formFore;
+
                 row.DefaultCellStyle.BackColor = formBack;
-                row.DefaultCellStyle.ForeColor = formFore;
-                row.DefaultCellStyle.SelectionBackColor = formBack;
-                row.DefaultCellStyle.SelectionForeColor = formFore;
+                row.DefaultCellStyle.ForeColor = processColor;
+                row.DefaultCellStyle.SelectionBackColor = string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase)
+                    ? AppTheme.DraculaSelectionColor
+                    : string.Equals(theme, AppTheme.Dark, StringComparison.OrdinalIgnoreCase)
+                        ? AppTheme.DarkSelectionBackColor
+                        : formBack;
+                row.DefaultCellStyle.SelectionForeColor = string.Equals(theme, AppTheme.Dracula, StringComparison.OrdinalIgnoreCase)
+                    ? AppTheme.DraculaBackColor
+                    : formFore;
+                row.DefaultCellStyle.Font = new Font(grid.Font, FontStyle.Bold);
             }
         }
 
