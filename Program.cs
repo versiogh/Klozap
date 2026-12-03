@@ -155,6 +155,24 @@ public sealed class MainForm : Form
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr hWnd);
 
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowTextLength(IntPtr hWnd);
 
@@ -1932,11 +1950,22 @@ public sealed class MainForm : Form
 	        List<WindowInfo> windows = EnumerateEligibleWindows(exclusions);
 
 	        List<SnapshotCandidate> candidates = SnapshotCandidateDiscovery.Discover(
-	            windows.Select(window => new SnapshotWindow(
-	                window.ProcessId,
-	                window.ProcessName,
-	                window.Title,
-	                window.ExecutablePath)));
+	            windows.Select(window =>
+                {
+                    NativeRect rect = default;
+                    bool hasRect = GetWindowRect(window.Handle, out rect);
+                    return new SnapshotWindow(
+                        window.ProcessId,
+                        window.ProcessName,
+                        window.Title,
+                        window.ExecutablePath,
+                        hasRect ? rect.Left : 0,
+                        hasRect ? rect.Top : 0,
+                        hasRect ? Math.Max(0, rect.Right - rect.Left) : 0,
+                        hasRect ? Math.Max(0, rect.Bottom - rect.Top) : 0,
+                        IsIconic(window.Handle),
+                        IsZoomed(window.Handle));
+                }));
 
 	        using SnapshotSelectionForm form = new(candidates, AppStrings.Get, settings);
 	        form.ShowDialog();
