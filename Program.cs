@@ -41,6 +41,13 @@ internal static class Program
 	}
 	
 	if (args.Any(arg => string.Equals(
+	    arg, "--snapshot-select", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunSnapshotSelection();
+	    return;
+	}
+	
+	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all", StringComparison.OrdinalIgnoreCase)))
 	{
 	    MainForm.RunQuickCloseAllAsync().GetAwaiter().GetResult();
@@ -1857,6 +1864,34 @@ public sealed class MainForm : Form
 	    return windows;
 	}
 	
+	internal static void RunSnapshotSelection()
+	{
+	    try
+	    {
+	        var exclusions = new Exclusions();
+	        List<WindowInfo> windows = EnumerateEligibleWindows(exclusions);
+
+	        List<SnapshotCandidate> candidates = SnapshotCandidateDiscovery.Discover(
+	            windows.Select(window => new SnapshotWindow(
+	                window.ProcessId,
+	                window.ProcessName,
+	                window.Title,
+	                window.ExecutablePath)));
+
+	        using SnapshotSelectionForm form = new(candidates, AppStrings.Get);
+	        form.ShowDialog();
+	    }
+	    catch (Exception ex)
+	    {
+	        MessageBox.Show(
+	            $"{AppStrings.Get("SnapshotDiscoveryError")}\\n\\n{ex.Message}",
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Error);
+	    }
+	}
+
+
 	internal static void RunQuickInventory()
 	{
 	    var exclusions = new Exclusions();
