@@ -9,7 +9,7 @@ internal sealed class AppSettings
 {
     private static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "CloseAllApps");
+        "Klozap");
 
     private static readonly string FilePath =
         Path.Combine(Folder, "settings.json");
