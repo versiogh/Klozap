@@ -376,7 +376,7 @@
     <value>Document selection — Snapshot</value>
   </data>
   <data name="SnapshotSelectionDescription" xml:space="preserve">
-    <value>Check the files to include in your Snapshot. At this stage, only file paths found in a process command line are offered. No Snapshot is saved yet.</value>
+    <value>Check the identified documents and applications to include in your Snapshot. Applications without a usable document path are listed separately. No Snapshot is saved yet.</value>
   </data>
   <data name="SnapshotColumnInclude" xml:space="preserve">
     <value>Include</value>
@@ -391,7 +391,7 @@
     <value>Window</value>
   </data>
   <data name="SnapshotColumnPath" xml:space="preserve">
-    <value>File path</value>
+    <value>Path</value>
   </data>
   <data name="SnapshotSelectAll" xml:space="preserve">
     <value>Select all</value>
@@ -406,7 +406,7 @@
     <value>Close</value>
   </data>
   <data name="SnapshotNoDocuments" xml:space="preserve">
-    <value>No usable file paths were found in the command lines of eligible windows.</value>
+    <value>No document or launchable application was found among eligible windows.</value>
   </data>
   <data name="SnapshotNoSelection" xml:space="preserve">
     <value>Select at least one document.</value>
@@ -419,5 +419,14 @@
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Unable to retrieve document paths.</value>
+  </data>
+  <data name="SnapshotDocumentsGroup" xml:space="preserve">
+    <value>Identified documents</value>
+  </data>
+  <data name="SnapshotApplicationsGroup" xml:space="preserve">
+    <value>Applications without an identified document</value>
+  </data>
+  <data name="SnapshotApplicationOnly" xml:space="preserve">
+    <value>Application / session</value>
   </data>
 </root>
