@@ -153,8 +153,12 @@ internal sealed class SnapshotSelectionForm : Form
                 return;
 
             using Pen separatorPen = new(grid.GridColor);
-            int y = e.RowBounds.Bottom - 1;
-            e.Graphics.DrawLine(separatorPen, e.RowBounds.Left, y, e.RowBounds.Right, y);
+            int lineStartX = e.RowBounds.Left
+                + grid.Columns["Include"].Width
+                + grid.Columns["Document"].Width
+                + 8;
+            int y = e.RowBounds.Top + (e.RowBounds.Height / 2);
+            e.Graphics.DrawLine(separatorPen, lineStartX, y, e.RowBounds.Right - 4, y);
         };
 
         grid.CurrentCellDirtyStateChanged += (_, _) =>
