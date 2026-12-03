@@ -26,6 +26,7 @@ internal sealed class SnapshotManagementForm : Form
         Height = 440;
         MinimumSize = new Size(560, 300);
         StartPosition = FormStartPosition.CenterParent;
+        RestoreManagementBounds();
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         Label description = new()
@@ -120,6 +121,52 @@ internal sealed class SnapshotManagementForm : Form
         AcceptButton = cancelButton;
         CancelButton = cancelButton;
         RefreshSnapshots();
+    }
+
+    private void RestoreManagementBounds()
+    {
+        if (!settings.SnapshotManagementWindowX.HasValue ||
+            !settings.SnapshotManagementWindowY.HasValue ||
+            !settings.SnapshotManagementWindowWidth.HasValue ||
+            !settings.SnapshotManagementWindowHeight.HasValue)
+        {
+            return;
+        }
+
+        Rectangle savedBounds = new(
+            settings.SnapshotManagementWindowX.Value,
+            settings.SnapshotManagementWindowY.Value,
+            settings.SnapshotManagementWindowWidth.Value,
+            settings.SnapshotManagementWindowHeight.Value);
+
+        Screen? targetScreen = Screen.AllScreens.FirstOrDefault(screen =>
+            screen.WorkingArea.IntersectsWith(savedBounds));
+
+        if (targetScreen is null)
+            return;
+
+        Rectangle area = targetScreen.WorkingArea;
+        int restoredWidth = Math.Clamp(savedBounds.Width, MinimumSize.Width, area.Width);
+        int restoredHeight = Math.Clamp(savedBounds.Height, MinimumSize.Height, area.Height);
+        int restoredX = Math.Clamp(savedBounds.X, area.Left, area.Right - restoredWidth);
+        int restoredY = Math.Clamp(savedBounds.Y, area.Top, area.Bottom - restoredHeight);
+
+        StartPosition = FormStartPosition.Manual;
+        Bounds = new Rectangle(restoredX, restoredY, restoredWidth, restoredHeight);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (e.Cancel)
+            return;
+
+        Rectangle bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        settings.SnapshotManagementWindowX = bounds.X;
+        settings.SnapshotManagementWindowY = bounds.Y;
+        settings.SnapshotManagementWindowWidth = bounds.Width;
+        settings.SnapshotManagementWindowHeight = bounds.Height;
+        settings.Save();
     }
 
     private void RefreshSnapshots()
