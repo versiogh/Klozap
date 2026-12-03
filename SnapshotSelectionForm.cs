@@ -24,7 +24,7 @@ internal sealed class SnapshotSelectionForm : Form
         Text = getText("SnapshotSelectionTitle");
         Width = 1120;
         Height = 620;
-        MinimumSize = new Size(800, 420);
+        MinimumSize = new Size(800, 200);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
@@ -285,6 +285,7 @@ internal sealed class SnapshotSelectionForm : Form
         Controls.Add(layout);
         ApplySnapshotTheme(footer);
         PositionToolbar();
+        Shown += (_, _) => FitHeightToRows(description, footer);
         AcceptButton = copyButton;
         CancelButton = closeButton;
 
@@ -299,6 +300,22 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+    }
+
+    private void FitHeightToRows(Control description, Control footer)
+    {
+        int nonGridClientHeight = ClientSize.Height - grid.Height;
+        int desiredGridHeight = grid.ColumnHeadersHeight
+            + grid.Rows.Cast<DataGridViewRow>().Where(row => row.Visible).Sum(row => row.Height)
+            + 4;
+        int desiredClientHeight = nonGridClientHeight + desiredGridHeight;
+        Rectangle workingArea = Screen.FromControl(this).WorkingArea;
+        int nonClientHeight = Height - ClientSize.Height;
+        int maxClientHeight = Math.Max(200, workingArea.Height - nonClientHeight - 20);
+        ClientSize = new Size(ClientSize.Width, Math.Min(desiredClientHeight, maxClientHeight));
+        Location = new Point(
+            workingArea.Left + (workingArea.Width - Width) / 2,
+            workingArea.Top + (workingArea.Height - Height) / 2);
     }
 
     private bool IsDarkTheme =>
