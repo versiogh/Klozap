@@ -43,7 +43,7 @@ internal static class Program
 	if (args.Any(arg => string.Equals(
 	    arg, "--snapshot-select", StringComparison.OrdinalIgnoreCase)))
 	{
-	    MainForm.RunSnapshotSelection(settings.Theme)
+	    MainForm.RunSnapshotSelection(settings.Theme);
 	    return;
 	}
 	
