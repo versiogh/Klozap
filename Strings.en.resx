@@ -376,7 +376,7 @@
     <value>Document selection — Snapshot</value>
   </data>
   <data name="SnapshotSelectionDescription" xml:space="preserve">
-    <value>Check the identified documents and applications to include in your Snapshot. Applications without a usable document path are listed separately. No Snapshot is saved yet.</value>
+    <value>Check the items to include in the Snapshot.</value>
   </data>
   <data name="SnapshotColumnInclude" xml:space="preserve">
     <value>Include</value>
@@ -433,10 +433,13 @@
     <value>Snapshot restoration limitations</value>
   </data>
 <data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
-    <value>For applications without an identified document path, Klozap can relaunch the application but cannot restore previously open documents, pages, or content itself. Some applications, such as Firefox, SumatraPDF, or Windows Terminal, may restore their own session depending on their configuration. Otherwise, the application will launch without restoring its previous content.</value>
+    <value>For applications without an identified document path, Klozap can relaunch the application but cannot restore the documents (pages or contents).
+Some applications may restore their own session depending on their configuration.
+Otherwise, the application will launch without restoring its previous content.</value>
   </data>
 <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
-    <value>Note: this process also has identified documents listed. Documents whose paths could not be detected will not be recovered by Snapshot. Back them up separately if you want to be able to recover them.</value>
+    <value>Warning: documents without a detectable path will not be recovered by Klozap.
+However, since this process also has identified documents, you can back those up if you want to restore them.</value>
   </data>
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Check or uncheck all items in this group</value>
