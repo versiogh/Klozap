@@ -432,12 +432,10 @@
   <data name="SnapshotRestoreWarningTitle" xml:space="preserve">
     <value>Snapshot restoration limitations</value>
   </data>
-</root>
-  <data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
+<data name="SnapshotApplicationRestoreWarning" xml:space="preserve">
     <value>For applications without an identified document path, Klozap can relaunch the application but cannot restore previously open documents, pages, or content itself. Some applications, such as Firefox, SumatraPDF, or Windows Terminal, may restore their own session depending on their configuration. Otherwise, the application will launch without restoring its previous content.</value>
   </data>
-</root>
-  <data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
+<data name="SnapshotUnidentifiedDocumentWarning" xml:space="preserve">
     <value>Note: this process also has identified documents listed. Documents whose paths could not be detected will not be recovered by Snapshot. Back them up separately if you want to be able to recover them.</value>
   </data>
 </root>
