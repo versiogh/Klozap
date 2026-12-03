@@ -30,6 +30,14 @@ internal sealed class AppSettings
 
     public int? WindowHeight { get; set; }
 
+    public int? SnapshotWindowX { get; set; }
+
+    public int? SnapshotWindowY { get; set; }
+
+    public int? SnapshotWindowWidth { get; set; }
+
+    public int? SnapshotWindowHeight { get; set; }
+
     public static AppSettings Load()
     {
         try
