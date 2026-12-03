@@ -390,7 +390,19 @@ internal sealed class SnapshotSelectionForm : Form
         }
 
         foreach (Control control in footer.Controls)
+        {
             control.BackColor = formBack;
+            if (control is FlowLayoutPanel panel)
+            {
+                foreach (Control child in panel.Controls)
+                {
+                    child.BackColor = formBack;
+                    child.ForeColor = formFore;
+                    if (child is Button button)
+                        button.UseVisualStyleBackColor = false;
+                }
+            }
+        }
     }
 
     private static Image LoadSnapshotIcon(string fileName)
