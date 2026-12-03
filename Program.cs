@@ -808,7 +808,7 @@ public sealed class MainForm : Form
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
 		// Snapshot
 		var snapshotMenuItem = new ToolStripMenuItem(
-		    AppStrings.Get("MenuOpenSnapshot"));
+		    AppStrings.Get("MenuSnapshot"));
 
 		snapshotMenuItem.Click += (_, _) =>
 		{
