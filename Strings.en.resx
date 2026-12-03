@@ -471,4 +471,59 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotGroupToggleTooltip" xml:space="preserve">
     <value>Check or uncheck all items in this group</value>
   </data>
+
+  <data name="SnapshotManage" xml:space="preserve">
+    <value>Manage snapshots</value>
+  </data>
+  <data name="SnapshotManageTitle" xml:space="preserve">
+    <value>Snapshot management</value>
+  </data>
+  <data name="SnapshotManageDescription" xml:space="preserve">
+    <value>Select a snapshot to see the available actions.</value>
+  </data>
+  <data name="SnapshotManageColumnName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="SnapshotManageColumnDate" xml:space="preserve">
+    <value>Last modified</value>
+  </data>
+  <data name="SnapshotManageColumnSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="SnapshotManageDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SnapshotManageRestore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="SnapshotManageShortcut" xml:space="preserve">
+    <value>Create desktop shortcut</value>
+  </data>
+  <data name="SnapshotManageEmpty" xml:space="preserve">
+    <value>No snapshots have been saved.</value>
+  </data>
+  <data name="SnapshotManageCount" xml:space="preserve">
+    <value>Available snapshots: {0}</value>
+  </data>
+  <data name="SnapshotManageRestoreUnavailable" xml:space="preserve">
+    <value>Restoration will be available once the restore engine is implemented.</value>
+  </data>
+  <data name="SnapshotManageShortcutUnavailable" xml:space="preserve">
+    <value>Shortcuts will be available once the restore engine is implemented.</value>
+  </data>
+  <data name="SnapshotManageDeleteTitle" xml:space="preserve">
+    <value>Confirm deletion</value>
+  </data>
+  <data name="SnapshotManageDeleteConfirm" xml:space="preserve">
+    <value>Permanently delete snapshot “{0}”?</value>
+  </data>
+  <data name="SnapshotManageDeleteError" xml:space="preserve">
+    <value>Unable to delete the snapshot:\n\n{0}</value>
+  </data>
+  <data name="SnapshotManageListError" xml:space="preserve">
+    <value>Unable to read the snapshot list:\n\n{0}</value>
+  </data>
+  <data name="SnapshotManageErrorTitle" xml:space="preserve">
+    <value>Snapshot management error</value>
+  </data>
 </root>
