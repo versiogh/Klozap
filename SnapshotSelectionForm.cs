@@ -587,7 +587,12 @@ internal sealed class SnapshotSelectionForm : Form
             return;
         }
 
-        CopySelectedPaths();
+        MessageBox.Show(
+            this,
+            getText("SnapshotNotImplemented"),
+            getText("SnapshotSelectionTitle"),
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
     }
 
     private void CopySelectedPaths()
