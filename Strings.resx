@@ -375,7 +375,7 @@
     <value>Sélection des documents — Snapshot</value>
   </data>
   <data name="SnapshotSelectionDescription" xml:space="preserve">
-    <value>Coche les fichiers à inclure dans ton Snapshot. Seuls les chemins de fichiers trouvés dans la ligne de commande d’un processus sont proposés à ce stade. Aucun Snapshot n’est encore enregistré.</value>
+    <value>Coche les documents identifiés et les applications à inclure dans ton Snapshot. Les applications sans chemin de document exploitable sont regroupées séparément. Aucun Snapshot n’est encore enregistré.</value>
   </data>
   <data name="SnapshotColumnInclude" xml:space="preserve">
     <value>Inclure</value>
@@ -390,7 +390,7 @@
     <value>Fenêtre</value>
   </data>
   <data name="SnapshotColumnPath" xml:space="preserve">
-    <value>Chemin du fichier</value>
+    <value>Chemin</value>
   </data>
   <data name="SnapshotSelectAll" xml:space="preserve">
     <value>Tout sélectionner</value>
@@ -405,7 +405,7 @@
     <value>Fermer</value>
   </data>
   <data name="SnapshotNoDocuments" xml:space="preserve">
-    <value>Aucun chemin de fichier exploitable n’a été trouvé dans les lignes de commande des fenêtres admissibles.</value>
+    <value>Aucun document ni aucune application relançable n’a été trouvé parmi les fenêtres admissibles.</value>
   </data>
   <data name="SnapshotNoSelection" xml:space="preserve">
     <value>Sélectionne au moins un document.</value>
@@ -418,5 +418,14 @@
   </data>
   <data name="SnapshotDiscoveryError" xml:space="preserve">
     <value>Impossible de récupérer les chemins des documents.</value>
+  </data>
+  <data name="SnapshotDocumentsGroup" xml:space="preserve">
+    <value>Documents identifiés</value>
+  </data>
+  <data name="SnapshotApplicationsGroup" xml:space="preserve">
+    <value>Applications sans document identifié</value>
+  </data>
+  <data name="SnapshotApplicationOnly" xml:space="preserve">
+    <value>Application / session</value>
   </data>
 </root>
