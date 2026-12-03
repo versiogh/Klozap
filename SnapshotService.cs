@@ -1,0 +1,94 @@
+using System.Text.Json;
+
+namespace CloseAllApps;
+
+internal sealed record SnapshotDocument(
+    int SchemaVersion,
+    DateTime CreatedAt,
+    string MachineName,
+    string UserName,
+    List<SnapshotEntry> Entries);
+
+internal sealed record SnapshotEntry(
+    string ProcessName,
+    string WindowTitle,
+    string? ExecutablePath,
+    string? DocumentPath,
+    string[] LaunchArguments,
+    string Kind,
+    int WindowX,
+    int WindowY,
+    int WindowWidth,
+    int WindowHeight,
+    bool IsMinimized,
+    bool IsMaximized);
+
+internal static class SnapshotService
+{
+    private static readonly string SnapshotFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "CloseAllApps",
+        "Snapshots");
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
+    internal static string Create(IEnumerable<SnapshotCandidate> selectedCandidates)
+    {
+        List<SnapshotCandidate> selected = selectedCandidates.ToList();
+        if (selected.Count == 0)
+            throw new InvalidOperationException(AppStrings.Get("SnapshotNoSelection"));
+
+        List<SnapshotEntry> entries = selected.Select(candidate => new SnapshotEntry(
+            candidate.ProcessName,
+            candidate.WindowTitle,
+            candidate.ExecutablePath,
+            candidate.DocumentPath,
+            candidate.LaunchArguments ?? Array.Empty<string>(),
+            candidate.Kind.ToString(),
+            candidate.WindowX,
+            candidate.WindowY,
+            candidate.WindowWidth,
+            candidate.WindowHeight,
+            candidate.IsMinimized,
+            candidate.IsMaximized)).ToList();
+
+        SnapshotDocument snapshot = new(
+            SchemaVersion: 1,
+            CreatedAt: DateTime.Now,
+            MachineName: Environment.MachineName,
+            UserName: Environment.UserName,
+            Entries: entries);
+
+        Directory.CreateDirectory(SnapshotFolder);
+
+        string fileName = $"Snapshot-{snapshot.CreatedAt:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
+        fileName = fileName[..Math.Min(fileName.Length, 36)] + ".json";
+        string destination = Path.Combine(SnapshotFolder, fileName);
+        string temporary = destination + ".tmp";
+
+        try
+        {
+            string json = JsonSerializer.Serialize(snapshot, JsonOptions);
+            File.WriteAllText(temporary, json);
+            File.Move(temporary, destination);
+            return destination;
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+            catch
+            {
+                // Preserve the original save error.
+            }
+
+            throw;
+        }
+    }
+}
