@@ -414,6 +414,15 @@
   <data name="SnapshotConfirmMessage" xml:space="preserve">
     <value>Do you want to save this Snapshot?</value>
   </data>
+  <data name="SnapshotCreated" xml:space="preserve">
+    <value>Snapshot saved successfully:\n\n{0}</value>
+  </data>
+  <data name="SnapshotCreateError" xml:space="preserve">
+    <value>Unable to create the Snapshot:\n\n{0}</value>
+  </data>
+  <data name="SnapshotCreateErrorTitle" xml:space="preserve">
+    <value>Snapshot creation error</value>
+  </data>
   <data name="SnapshotNotImplemented" xml:space="preserve">
     <value>Snapshot creation will be available in the next step.</value>
   </data>
