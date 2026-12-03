@@ -9,6 +9,7 @@ internal sealed class SnapshotSelectionForm : Form
     private readonly IReadOnlyList<SnapshotCandidate> candidates;
     private readonly DataGridView grid = new();
     private readonly Label statusLabel = new();
+    private bool updatingChecks;
 
     internal SnapshotSelectionForm(
         IReadOnlyList<SnapshotCandidate> candidates,
@@ -113,7 +114,10 @@ internal sealed class SnapshotSelectionForm : Form
 
             DataGridViewRow sectionRow = grid.Rows[sectionIndex];
             sectionRow.Tag = kind;
-            sectionRow.ReadOnly = true;
+            sectionRow.ReadOnly = false;
+            for (int columnIndex = 1; columnIndex < sectionRow.Cells.Count; columnIndex++)
+                sectionRow.Cells[columnIndex].ReadOnly = true;
+            sectionRow.Cells["Include"].ToolTipText = getText("SnapshotGroupToggleTooltip");
             sectionRow.DefaultCellStyle.Font = new Font(grid.Font, FontStyle.Bold);
             sectionRow.DefaultCellStyle.BackColor = SystemColors.Control;
             sectionRow.DefaultCellStyle.ForeColor = SystemColors.ControlText;
@@ -145,7 +149,19 @@ internal sealed class SnapshotSelectionForm : Form
                 grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
 
-        grid.CellValueChanged += (_, _) => UpdateStatus(candidates.Count);
+        grid.CellValueChanged += (_, e) =>
+        {
+            if (updatingChecks || e.RowIndex < 0 || e.ColumnIndex != grid.Columns["Include"].Index)
+                return;
+
+            DataGridViewRow changedRow = grid.Rows[e.RowIndex];
+            if (changedRow.Tag is SnapshotCandidateKind groupKind)
+                SetGroupChecked(groupKind, changedRow.Cells["Include"].Value is bool groupChecked && groupChecked);
+            else if (changedRow.Tag is SnapshotCandidate)
+                UpdateGroupCheckboxes();
+
+            UpdateStatus(candidates.Count);
+        };
         grid.RowsAdded += (_, _) => UpdateStatus(candidates.Count);
         grid.RowsRemoved += (_, _) => UpdateStatus(candidates.Count);
 
@@ -212,13 +228,19 @@ internal sealed class SnapshotSelectionForm : Form
         Panel footer = new()
         {
             Dock = DockStyle.Fill,
-            AutoSize = true
+            MinimumSize = new Size(0, 52),
+            Padding = new Padding(6),
+            BackColor = Color.FromArgb(225, 225, 225)
         };
 
         statusLabel.Dock = DockStyle.Left;
+        statusLabel.AutoSize = true;
         buttons.Dock = DockStyle.Right;
-        footer.Controls.Add(statusLabel);
+        buttons.AutoSize = true;
+        buttons.WrapContents = false;
+        buttons.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         footer.Controls.Add(buttons);
+        footer.Controls.Add(statusLabel);
         layout.Controls.Add(footer, 0, 2);
 
         Controls.Add(layout);
@@ -240,13 +262,73 @@ internal sealed class SnapshotSelectionForm : Form
 
     private void SetAllChecked(bool value)
     {
-        foreach (DataGridViewRow row in grid.Rows)
+        updatingChecks = true;
+        try
         {
-            if (row.Tag is SnapshotCandidate)
-                row.Cells["Include"].Value = value;
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.Tag is SnapshotCandidate || row.Tag is SnapshotCandidateKind)
+                    row.Cells["Include"].Value = value;
+            }
+        }
+        finally
+        {
+            updatingChecks = false;
         }
 
-        UpdateStatus(grid.Rows.Count);
+        UpdateStatus(candidates.Count);
+    }
+
+    private void SetGroupChecked(SnapshotCandidateKind kind, bool value)
+    {
+        updatingChecks = true;
+        try
+        {
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (row.Tag is SnapshotCandidate candidate && candidate.Kind == kind)
+                    row.Cells["Include"].Value = value;
+            }
+
+            DataGridViewRow? groupRow = grid.Rows
+                .Cast<DataGridViewRow>()
+                .FirstOrDefault(row => row.Tag is SnapshotCandidateKind rowKind && rowKind == kind);
+
+            if (groupRow != null)
+                groupRow.Cells["Include"].Value = value;
+        }
+        finally
+        {
+            updatingChecks = false;
+        }
+
+        UpdateStatus(candidates.Count);
+    }
+
+    private void UpdateGroupCheckboxes()
+    {
+        updatingChecks = true;
+        try
+        {
+            foreach (SnapshotCandidateKind kind in Enum.GetValues<SnapshotCandidateKind>())
+            {
+                List<DataGridViewRow> groupRows = grid.Rows
+                    .Cast<DataGridViewRow>()
+                    .Where(row => row.Tag is SnapshotCandidate candidate && candidate.Kind == kind)
+                    .ToList();
+
+                DataGridViewRow? header = grid.Rows
+                    .Cast<DataGridViewRow>()
+                    .FirstOrDefault(row => row.Tag is SnapshotCandidateKind rowKind && rowKind == kind);
+
+                if (header != null && groupRows.Count > 0)
+                    header.Cells["Include"].Value = groupRows.All(row => row.Cells["Include"].Value is bool selected && selected);
+            }
+        }
+        finally
+        {
+            updatingChecks = false;
+        }
     }
 
     private void CopySelectedPaths()
