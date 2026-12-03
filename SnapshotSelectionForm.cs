@@ -161,6 +161,24 @@ internal sealed class SnapshotSelectionForm : Form
             e.Graphics.DrawLine(separatorPen, lineStartX, y, e.RowBounds.Right - 4, y);
         };
 
+        grid.CellClick += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex == grid.Columns["Include"].Index)
+                return;
+
+            DataGridViewRow row = grid.Rows[e.RowIndex];
+            if (row.Tag is SnapshotCandidateKind kind)
+            {
+                bool selected = row.Cells["Include"].Value is bool value && value;
+                SetGroupChecked(kind, !selected);
+            }
+            else if (row.Tag is SnapshotCandidate)
+            {
+                bool selected = row.Cells["Include"].Value is bool value && value;
+                row.Cells["Include"].Value = !selected;
+            }
+        };
+
         grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
             if (grid.IsCurrentCellDirty)
@@ -589,6 +607,38 @@ internal sealed class SnapshotSelectionForm : Form
             MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
             return;
+        }
+
+        List<SnapshotCandidate> selectedApplications = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Where(row =>
+                row.Tag is SnapshotCandidate &&
+                row.Cells["Include"].Value is bool selected &&
+                selected)
+            .Select(row => (SnapshotCandidate)row.Tag!)
+            .Where(candidate => candidate.Kind == SnapshotCandidateKind.Application)
+            .ToList();
+
+        if (selectedApplications.Count > 0)
+        {
+            string warning = getText("SnapshotApplicationRestoreWarning");
+            bool hasOtherIdentifiedDocuments = selectedApplications.Any(application =>
+                candidates.Any(candidate =>
+                    candidate.Kind == SnapshotCandidateKind.Document &&
+                    string.Equals(candidate.ProcessName, application.ProcessName, StringComparison.OrdinalIgnoreCase)));
+
+            if (hasOtherIdentifiedDocuments)
+                warning += Environment.NewLine + Environment.NewLine + getText("SnapshotUnidentifiedDocumentWarning");
+
+            if (MessageBox.Show(
+                this,
+                warning,
+                getText("SnapshotRestoreWarningTitle"),
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Warning) != DialogResult.OK)
+            {
+                return;
+            }
         }
 
         MessageBox.Show(
