@@ -2490,7 +2490,7 @@ private async Task BringWindowToFront(WindowInfo window)
             $"{group.Key} ({windows.Count})",
             "",
             "",
-            GetProcessMemoryDisplay(windows[0].ProcessId));
+            "");
 
             DataGridViewRow groupRow = grid.Rows[groupIndex];
 
@@ -2566,54 +2566,62 @@ private async Task BringWindowToFront(WindowInfo window)
         if (!grid.Columns.Contains("Memory") || !grid.Columns["Memory"].Visible)
             return;
 
-        foreach (DataGridViewRow row in grid.Rows)
+        // Les lignes de groupe sont actuellement regroupées par nom d'application.
+        // On additionne donc chaque PID distinct une seule fois dans chaque groupe.
+        var memoryByProcessName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var processIdsByName = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Where(row => row.Tag is WindowInfo)
+            .Select(row => (WindowInfo)row.Tag!)
+            .GroupBy(window => window.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(window => window.ProcessId).Distinct().ToList(),
+                StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in processIdsByName)
         {
-            if (row.Tag is not GroupInfo group)
-                continue;
+            long totalWorkingSet = 0;
+            bool foundProcess = false;
 
-            // La mémoire appartient au processus : elle est affichée une seule
-            // fois sur sa ligne de groupe, pas sur chaque fenêtre.
-            int processId = grid.Rows
-                .Cast<DataGridViewRow>()
-                .Where(child => child.Tag is WindowInfo window &&
-                    string.Equals(window.ProcessName, group.ProcessName, StringComparison.OrdinalIgnoreCase))
-                .Select(child => ((WindowInfo)child.Tag!).ProcessId)
-                .FirstOrDefault();
-
-            string memory = processId > 0
-                ? GetProcessMemoryDisplay(processId)
-                : "—";
-
-            if (!Equals(row.Cells["Memory"].Value, memory))
-                row.Cells["Memory"].Value = memory;
-        }
-
-        // Les lignes des fenêtres ne portent pas de mesure mémoire individuelle.
-        foreach (DataGridViewRow row in grid.Rows)
-        {
-            if (row.Tag is WindowInfo && !Equals(row.Cells["Memory"].Value, ""))
-                row.Cells["Memory"].Value = "";
-        }
-
-    private string GetProcessMemoryDisplay(int processId)
-    {
-        try
-        {
-            using Process process = Process.GetProcessById(processId);
-            if (!process.HasExited)
+            foreach (int processId in group.Value)
             {
-                double megabytes = process.WorkingSet64 / (1024d * 1024d);
-                return megabytes.ToString("N1", CultureInfo.CurrentCulture);
+                try
+                {
+                    using Process process = Process.GetProcessById(processId);
+                    if (!process.HasExited)
+                    {
+                        totalWorkingSet += process.WorkingSet64;
+                        foundProcess = true;
+                    }
+                }
+                catch
+                {
+                    // Le processus a pu se terminer ou devenir inaccessible.
+                }
+            }
+
+            memoryByProcessName[group.Key] = foundProcess
+                ? (totalWorkingSet / (1024d * 1024d)).ToString("N1", CultureInfo.CurrentCulture)
+                : "—";
+        }
+
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.Tag is GroupInfo group &&
+                memoryByProcessName.TryGetValue(group.ProcessName, out string? memory))
+            {
+                if (!Equals(row.Cells["Memory"].Value, memory))
+                    row.Cells["Memory"].Value = memory;
+            }
+            else if (row.Tag is WindowInfo && !Equals(row.Cells["Memory"].Value, ""))
+            {
+                // La mesure n'est pas propre à une fenêtre : pas de valeur sur ses lignes.
+                row.Cells["Memory"].Value = "";
             }
         }
-        catch
-        {
-            // Le processus a pu se terminer ou devenir inaccessible.
-        }
+    }
 
-        return "—";
-    }
-    }
 
 	private int _lastAutoSizeRowCount = -1;
 
