@@ -9,7 +9,16 @@ internal sealed class SnapshotNameForm : Form
     private readonly TextBox nameTextBox = new();
     private readonly Label errorLabel = new();
 
-    internal string SnapshotName => nameTextBox.Text.Trim();
+    internal string SnapshotName
+    {
+        get
+        {
+            string name = nameTextBox.Text.Trim();
+            return name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                ? name[..^5]
+                : name;
+        }
+    }
 
     internal SnapshotNameForm(Func<string, string> getText, string suggestedName, Form owner)
     {
