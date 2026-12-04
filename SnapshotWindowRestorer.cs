@@ -63,6 +63,8 @@ internal static class SnapshotWindowRestorer
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            List<WindowInfo> currentWindows = EnumerateWindows();
+
             foreach (SnapshotEntry entry in pending.Where(entry => !restored.Contains(entry)))
             {
                 string expectedProcess = Path.GetFileNameWithoutExtension(entry.ProcessName);
@@ -74,12 +76,22 @@ internal static class SnapshotWindowRestorer
                     ? Path.GetFileName(entry.DocumentPath)
                     : null;
 
-                WindowInfo? match = EnumerateWindows().FirstOrDefault(window =>
-                    !existingHandles.Contains(window.Handle) &&
+                bool MatchesEntry(WindowInfo window) =>
                     string.Equals(window.ProcessName, expectedProcess, StringComparison.OrdinalIgnoreCase) &&
                     (documentName is not null
                         ? window.Title.Contains(documentName, StringComparison.OrdinalIgnoreCase)
-                        : string.Equals(window.Title, entry.WindowTitle, StringComparison.OrdinalIgnoreCase)));
+                        : string.Equals(window.Title, entry.WindowTitle, StringComparison.OrdinalIgnoreCase));
+
+                // Une fenêtre déjà présente au début de la restauration reste intacte.
+                if (currentWindows.Any(window =>
+                    existingHandles.Contains(window.Handle) && MatchesEntry(window)))
+                {
+                    restored.Add(entry);
+                    continue;
+                }
+
+                WindowInfo? match = currentWindows.FirstOrDefault(window =>
+                    !existingHandles.Contains(window.Handle) && MatchesEntry(window));
 
                 if (match is null)
                     continue;
