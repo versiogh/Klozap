@@ -407,6 +407,36 @@
   <data name="Snapshot" xml:space="preserve">
     <value>Snapshot</value>
   </data>
+  <data name="SnapshotNameTitle" xml:space="preserve">
+    <value>Nommer le Snapshot</value>
+  </data>
+  <data name="SnapshotNamePrompt" xml:space="preserve">
+    <value>Nom du Snapshot (l’extension .json sera ajoutée) :</value>
+  </data>
+  <data name="SnapshotNameSave" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="SnapshotNameCancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="SnapshotNameEmpty" xml:space="preserve">
+    <value>Saisis un nom pour le Snapshot.</value>
+  </data>
+  <data name="SnapshotNameTooLong" xml:space="preserve">
+    <value>Le nom ne doit pas dépasser 180 caractères.</value>
+  </data>
+  <data name="SnapshotNameInvalidCharacters" xml:space="preserve">
+    <value>Le nom contient un caractère interdit pour un nom de fichier.</value>
+  </data>
+  <data name="SnapshotNameTrailingCharacter" xml:space="preserve">
+    <value>Le nom ne peut pas se terminer par un espace ou un point.</value>
+  </data>
+  <data name="SnapshotNameReserved" xml:space="preserve">
+    <value>Ce nom est réservé par Windows.</value>
+  </data>
+  <data name="SnapshotNameDuplicate" xml:space="preserve">
+    <value>Un Snapshot porte déjà ce nom. Choisis un autre nom.</value>
+  </data>
   <data name="SnapshotConfirmTitle" xml:space="preserve">
     <value>Confirmation du Snapshot</value>
   </data>
