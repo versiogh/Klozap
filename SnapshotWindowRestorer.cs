@@ -115,14 +115,26 @@ internal static class SnapshotWindowRestorer
     {
         ShowWindow(handle, SwRestore);
 
-        SetWindowPos(
-            handle,
-            IntPtr.Zero,
-            entry.WindowX,
-            entry.WindowY,
-            entry.WindowWidth,
-            entry.WindowHeight,
-            SwpNoZOrder | SwpNoActivate);
+        // Les anciens snapshots peuvent contenir le rectangle artificiel d'une
+        // fenêtre minimisée (par exemple -32000, -32000, 160 x 28).
+        // Dans ce cas, conserver la géométrie choisie par l'application au lancement.
+        bool hasUsableBounds = !(entry.IsMinimized &&
+            (entry.WindowX <= -10000 ||
+             entry.WindowY <= -10000 ||
+             entry.WindowWidth < 200 ||
+             entry.WindowHeight < 100));
+
+        if (hasUsableBounds)
+        {
+            SetWindowPos(
+                handle,
+                IntPtr.Zero,
+                entry.WindowX,
+                entry.WindowY,
+                entry.WindowWidth,
+                entry.WindowHeight,
+                SwpNoZOrder | SwpNoActivate);
+        }
 
         if (entry.IsMaximized)
             ShowWindow(handle, SwMaximize);
