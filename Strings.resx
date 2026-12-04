@@ -519,7 +519,16 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageColumnSize" xml:space="preserve">
     <value>Taille</value>
   </data>
-  <data name="SnapshotManageDelete" xml:space="preserve">
+  <data name="SnapshotManageEdit" xml:space="preserve">
+    <value>Éditer</value>
+  </data>
+  <data name="SnapshotManageRenameError" xml:space="preserve">
+    <value>Impossible de renommer le Snapshot :&#xA;&#xA;{0}</value>
+  </data>
+  <data name="SnapshotManageRenameSourceError" xml:space="preserve">
+    <value>Le fichier Snapshot sélectionné est introuvable ou n’est pas dans le dossier des Snapshots.</value>
+  </data>
+  <data name="SnapshotManageDelete"  <data name="SnapshotManageDelete" xml:space="preserve">
     <value>Supprimer</value>
   </data>
   <data name="SnapshotManageRestore" xml:space="preserve">
