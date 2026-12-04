@@ -556,7 +556,7 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
     <value>Résultat de la restauration</value>
   </data>
   <data name="SnapshotRestoreResultSummary" xml:space="preserve">
-    <value>Tentatives terminées : {0} lancée(s), {1} échec(s).</value>
+    <value>Tentatives terminées : {0} lancée(s), {1} échec(s), {2} ignorée(s).</value>
   </data>
   <data name="SnapshotRestoreResultDetails" xml:space="preserve">
     <value>{0}
@@ -569,6 +569,9 @@ Détails :
   </data>
   <data name="SnapshotRestoreItemFailure" xml:space="preserve">
     <value>Échec : {0} — {1}</value>
+  </data>
+  <data name="SnapshotRestoreItemIgnored" xml:space="preserve">
+    <value>Ignoré (déjà ouvert) : {0}</value>
   </data>
   <data name="SnapshotRestoreNoActions" xml:space="preserve">
     <value>Aucun élément n'a pu être tenté.</value>
