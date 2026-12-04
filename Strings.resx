@@ -525,4 +525,22 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageErrorTitle" xml:space="preserve">
     <value>Erreur de gestion des snapshots</value>
   </data>
+  <data name="SnapshotManageValidate" xml:space="preserve">
+    <value>Vérifier</value>
+  </data>
+  <data name="SnapshotManageValidateTooltip" xml:space="preserve">
+    <value>Vérifie le format et les chemins du snapshot. La restauration effective n’est pas encore disponible.</value>
+  </data>
+  <data name="SnapshotManageValidationTitle" xml:space="preserve">
+    <value>Vérification du snapshot</value>
+  </data>
+  <data name="SnapshotManageValidationSuccess" xml:space="preserve">
+    <value>Le snapshot est valide. La restauration effective sera ajoutée dans une étape ultérieure.</value>
+  </data>
+  <data name="SnapshotManageValidationWarnings" xml:space="preserve">
+    <value>Le snapshot a été lu, mais certains éléments nécessitent ton attention :\n\n{0}\n\nLa restauration effective n’est pas encore disponible.</value>
+  </data>
+  <data name="SnapshotManageValidationError" xml:space="preserve">
+    <value>Impossible de valider ce snapshot :\n\n{0}</value>
+  </data>
 </root>
