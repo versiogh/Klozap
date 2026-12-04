@@ -528,7 +528,7 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageRenameSourceError" xml:space="preserve">
     <value>Le fichier Snapshot sélectionné est introuvable ou n’est pas dans le dossier des Snapshots.</value>
   </data>
-  <data name="SnapshotManageDelete"  <data name="SnapshotManageDelete" xml:space="preserve">
+  <data name="SnapshotManageDelete" xml:space="preserve">
     <value>Supprimer</value>
   </data>
   <data name="SnapshotManageRestore" xml:space="preserve">
