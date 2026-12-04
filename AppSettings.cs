@@ -25,6 +25,12 @@ internal sealed class AppSettings
     
     public bool AlwaysOnTop { get; set; } = false;
 
+    public bool ShowProcessColumn { get; set; } = false;
+
+    public bool ShowPidColumn { get; set; } = false;
+
+    public bool ShowMemoryColumn { get; set; } = false;
+
     public int? WindowX { get; set; }
 
     public int? WindowY { get; set; }
