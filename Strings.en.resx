@@ -544,4 +544,34 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageValidationError" xml:space="preserve">
     <value>Unable to validate this snapshot:\n\n{0}</value>
   </data>
+  <data name="SnapshotManageRestoreTooltip" xml:space="preserve">
+    <value>Validates the snapshot, then attempts to reopen each identified document and relaunch applications.</value>
+  </data>
+  <data name="SnapshotRestoreConfirmTitle" xml:space="preserve">
+    <value>Confirm restoration</value>
+  </data>
+  <data name="SnapshotRestoreConfirmMessage" xml:space="preserve">
+    <value>Klozap will attempt to reopen identified documents and relaunch applications from the snapshot. Windows will not be repositioned yet. Continue?</value>
+  </data>
+  <data name="SnapshotRestoreResultTitle" xml:space="preserve">
+    <value>Restoration result</value>
+  </data>
+  <data name="SnapshotRestoreResultSummary" xml:space="preserve">
+    <value>Attempts completed: {0} started, {1} failed.</value>
+  </data>
+  <data name="SnapshotRestoreResultDetails" xml:space="preserve">
+    <value>{0}
+
+Details:
+{1}</value>
+  </data>
+  <data name="SnapshotRestoreItemSuccess" xml:space="preserve">
+    <value>Started: {0}</value>
+  </data>
+  <data name="SnapshotRestoreItemFailure" xml:space="preserve">
+    <value>Failed: {0} — {1}</value>
+  </data>
+  <data name="SnapshotRestoreNoActions" xml:space="preserve">
+    <value>No items could be attempted.</value>
+  </data>
 </root>
