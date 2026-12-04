@@ -2490,7 +2490,7 @@ private async Task BringWindowToFront(WindowInfo window)
             $"{group.Key} ({windows.Count})",
             "",
             "",
-            "");
+            GetProcessMemoryDisplay(windows[0].ProcessId));
 
             DataGridViewRow groupRow = grid.Rows[groupIndex];
 
@@ -2566,38 +2566,53 @@ private async Task BringWindowToFront(WindowInfo window)
         if (!grid.Columns.Contains("Memory") || !grid.Columns["Memory"].Visible)
             return;
 
-        // Chaque processus n'est interrogé qu'une fois par cycle, même s'il
-        // possède plusieurs fenêtres affichées dans la grille.
-        var memoryByProcess = new Dictionary<int, string>();
-
         foreach (DataGridViewRow row in grid.Rows)
         {
-            if (row.Tag is not WindowInfo window)
+            if (row.Tag is not GroupInfo group)
                 continue;
 
-            if (!memoryByProcess.TryGetValue(window.ProcessId, out string? memory))
-            {
-                memory = "—";
-                try
-                {
-                    using Process process = Process.GetProcessById(window.ProcessId);
-                    if (!process.HasExited)
-                    {
-                        double megabytes = process.WorkingSet64 / (1024d * 1024d);
-                        memory = megabytes.ToString("N1", CultureInfo.CurrentCulture);
-                    }
-                }
-                catch
-                {
-                    // Le processus a pu se terminer ou devenir inaccessible.
-                }
+            // La mémoire appartient au processus : elle est affichée une seule
+            // fois sur sa ligne de groupe, pas sur chaque fenêtre.
+            int processId = grid.Rows
+                .Cast<DataGridViewRow>()
+                .Where(child => child.Tag is WindowInfo window &&
+                    string.Equals(window.ProcessName, group.ProcessName, StringComparison.OrdinalIgnoreCase))
+                .Select(child => ((WindowInfo)child.Tag!).ProcessId)
+                .FirstOrDefault();
 
-                memoryByProcess[window.ProcessId] = memory;
-            }
+            string memory = processId > 0
+                ? GetProcessMemoryDisplay(processId)
+                : "—";
 
             if (!Equals(row.Cells["Memory"].Value, memory))
                 row.Cells["Memory"].Value = memory;
         }
+
+        // Les lignes des fenêtres ne portent pas de mesure mémoire individuelle.
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.Tag is WindowInfo && !Equals(row.Cells["Memory"].Value, ""))
+                row.Cells["Memory"].Value = "";
+        }
+
+    private string GetProcessMemoryDisplay(int processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById(processId);
+            if (!process.HasExited)
+            {
+                double megabytes = process.WorkingSet64 / (1024d * 1024d);
+                return megabytes.ToString("N1", CultureInfo.CurrentCulture);
+            }
+        }
+        catch
+        {
+            // Le processus a pu se terminer ou devenir inaccessible.
+        }
+
+        return "—";
+    }
     }
 
 	private int _lastAutoSizeRowCount = -1;
