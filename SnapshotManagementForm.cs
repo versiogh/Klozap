@@ -41,7 +41,7 @@ internal sealed class SnapshotManagementForm : Form
         snapshotsList.Dock = DockStyle.Fill;
         snapshotsList.View = View.Details;
         snapshotsList.FullRowSelect = true;
-        snapshotsList.MultiSelect = false;
+        snapshotsList.MultiSelect = true;
         snapshotsList.HideSelection = false;
         snapshotsList.Columns.Add(getText("SnapshotManageColumnName"), 390);
         snapshotsList.Columns.Add(getText("SnapshotManageColumnDate"), 155);
@@ -60,7 +60,7 @@ internal sealed class SnapshotManagementForm : Form
         deleteButton.Text = getText("SnapshotManageDelete");
         deleteButton.AutoSize = true;
         deleteButton.Enabled = false;
-        deleteButton.Click += (_, _) => DeleteSelectedSnapshot();
+        deleteButton.Click += (_, _) => DeleteSelectedSnapshots();
 
         restoreButton.Text = getText("SnapshotManageRestore");
         restoreButton.AutoSize = true;
@@ -218,9 +218,10 @@ internal sealed class SnapshotManagementForm : Form
 
     private void UpdateButtons()
     {
-        editButton.Enabled = snapshotsList.SelectedItems.Count > 0;
-        deleteButton.Enabled = snapshotsList.SelectedItems.Count > 0;
-        restoreButton.Enabled = snapshotsList.SelectedItems.Count > 0;
+        int selectedCount = snapshotsList.SelectedItems.Count;
+        editButton.Enabled = selectedCount == 1;
+        deleteButton.Enabled = selectedCount > 0;
+        restoreButton.Enabled = selectedCount == 1;
         shortcutButton.Enabled = false;
     }
 
@@ -358,22 +359,30 @@ internal sealed class SnapshotManagementForm : Form
         }
     }
 
-    private void DeleteSelectedSnapshot()
+    private void DeleteSelectedSnapshots()
     {
         if (snapshotsList.SelectedItems.Count == 0)
             return;
 
-        ListViewItem selected = snapshotsList.SelectedItems[0];
-        string path = selected.Tag?.ToString() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        List<(string Path, string Name)> selectedSnapshots = snapshotsList.SelectedItems
+            .Cast<ListViewItem>()
+            .Select(item => (Path: item.Tag?.ToString() ?? string.Empty, Name: item.Text))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Path))
+            .ToList();
+
+        if (selectedSnapshots.Count == 0)
         {
             RefreshSnapshots();
             return;
         }
 
+        string confirmation = selectedSnapshots.Count == 1
+            ? string.Format(getText("SnapshotManageDeleteConfirm"), selectedSnapshots[0].Name)
+            : string.Format(getText("SnapshotManageDeleteMultipleConfirm"), selectedSnapshots.Count);
+
         if (MessageBox.Show(
             this,
-            string.Format(getText("SnapshotManageDeleteConfirm"), selected.Text),
+            confirmation,
             getText("SnapshotManageDeleteTitle"),
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning,
@@ -382,16 +391,29 @@ internal sealed class SnapshotManagementForm : Form
             return;
         }
 
-        try
+        List<string> failures = new();
+        foreach ((string path, string name) in selectedSnapshots)
         {
-            File.Delete(path);
-            RefreshSnapshots();
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                else
+                    failures.Add($"{name}: {getText("SnapshotManageDeleteSourceMissing")}");
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"{name}: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        RefreshSnapshots();
+
+        if (failures.Count > 0)
         {
             MessageBox.Show(
                 this,
-                string.Format(getText("SnapshotManageDeleteError"), ex.Message),
+                string.Format(getText("SnapshotManageDeleteError"), string.Join(Environment.NewLine, failures)),
                 getText("SnapshotManageErrorTitle"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
