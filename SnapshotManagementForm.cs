@@ -227,7 +227,7 @@ internal sealed class SnapshotManagementForm : Form
 
     private async Task RestoreSelectedSnapshotAsync()
     {
-        if (snapshotsList.SelectedItems.Count == 0)
+        if (snapshotsList.SelectedItems.Count != 1)
             return;
 
         string path = snapshotsList.SelectedItems[0].Tag?.ToString() ?? string.Empty;
@@ -316,7 +316,7 @@ internal sealed class SnapshotManagementForm : Form
 
     private void EditSelectedSnapshot()
     {
-        if (snapshotsList.SelectedItems.Count == 0)
+        if (snapshotsList.SelectedItems.Count != 1)
             return;
 
         ListViewItem selected = snapshotsList.SelectedItems[0];
