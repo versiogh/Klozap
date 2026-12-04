@@ -134,6 +134,7 @@ public sealed class MainForm : Form
     private readonly Button refreshButton = new();
     private readonly CheckBox processColumnCheckBox = new();
     private readonly ToolTip processColumnToolTip = new();
+    private readonly ToolTip customWindowNameToolTip = new() { ShowAlways = true };
     private readonly CheckBox pidColumnCheckBox = new();
     private readonly ToolTip pidColumnToolTip = new();
     private readonly Button selectButton = new();
@@ -389,6 +390,8 @@ public sealed class MainForm : Form
 	    grid.Dock = DockStyle.Fill;
 	    // ==== Supprime Info Bulles =
 	    grid.ShowCellToolTips = false;
+    grid.CellMouseEnter += Grid_CellMouseEnterForCustomTitle;
+    grid.CellMouseLeave += (_, _) => customWindowNameToolTip.Hide(grid);
 	    // ===================
 	    grid.AllowUserToAddRows = false;
 	    grid.AllowUserToDeleteRows = false;
@@ -1403,7 +1406,12 @@ public sealed class MainForm : Form
 	                await ExcludeTitle(window)));
 	
 	        exclusionContextMenu.Items.Add(excludeTitleItem);
-	        exclusionContextMenu.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem customNameItem =
+                new(AppStrings.Get("MenuCustomWindowName"));
+            customNameItem.Click += (_, _) => EditCustomWindowName(window);
+            exclusionContextMenu.Items.Add(customNameItem);
+            exclusionContextMenu.Items.Add(new ToolStripSeparator());
 	
 	        ToolStripMenuItem showItem =
 	            new(AppStrings.Get("MenuShowWindow"));
@@ -1436,7 +1444,134 @@ public sealed class MainForm : Form
 	        grid.PointToClient(Cursor.Position));
 	}	
 	
-	private async Task BringWindowToFront(WindowInfo window)
+	    private static string GetCustomWindowNameKey(WindowInfo window)
+    {
+        string executablePath = window.ExecutablePath ?? window.ProcessName;
+        try
+        {
+            executablePath = System.IO.Path.GetFullPath(executablePath);
+        }
+        catch
+        {
+            // Le nom du processus sert de repli si le chemin n'est pas disponible.
+        }
+
+        return executablePath.ToUpperInvariant() + "\n" + window.Title;
+    }
+
+    private void Grid_CellMouseEnterForCustomTitle(object? sender, DataGridViewCellEventArgs e)
+    {
+        customWindowNameToolTip.Hide(grid);
+
+        if (e.RowIndex < 0 || e.ColumnIndex != 2 ||
+            grid.Rows[e.RowIndex].Tag is not WindowInfo window)
+            return;
+
+        string key = GetCustomWindowNameKey(window);
+        if (!settings.CustomWindowNames.TryGetValue(key, out string? alias) ||
+            string.IsNullOrWhiteSpace(alias))
+            return;
+
+        customWindowNameToolTip.Show(window.Title, grid, grid.PointToClient(Cursor.Position), 5000);
+    }
+
+    private void EditCustomWindowName(WindowInfo window)
+    {
+        string key = GetCustomWindowNameKey(window);
+        settings.CustomWindowNames.TryGetValue(key, out string? currentName);
+
+        using Form dialog = new()
+        {
+            Text = AppStrings.Get("CustomWindowNameTitle"),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false,
+            AutoScaleMode = AutoScaleMode.Dpi,
+            ClientSize = new Size(440, 150),
+            BackColor = BackColor,
+            ForeColor = ForeColor
+        };
+
+        Label originalTitleLabel = new()
+        {
+            Text = AppStrings.Get("CustomWindowNameOriginal") + Environment.NewLine + window.Title,
+            AutoSize = false,
+            Location = new Point(12, 12),
+            Size = new Size(416, 42),
+            AutoEllipsis = true
+        };
+
+        TextBox nameBox = new()
+        {
+            Text = currentName ?? string.Empty,
+            Location = new Point(12, 62),
+            Size = new Size(416, 24),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+        };
+
+        Button cancelButton = new()
+        {
+            Text = AppStrings.Get("ButtonCancel"),
+            DialogResult = DialogResult.Cancel,
+            AutoSize = true,
+            Location = new Point(254, 108),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right
+        };
+
+        Button saveButton = new()
+        {
+            Text = AppStrings.Get("ButtonSave"),
+            AutoSize = true,
+            Location = new Point(342, 108),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Right
+        };
+
+        saveButton.Click += (_, _) =>
+        {
+            string newName = nameBox.Text.Trim();
+            if (newName.Length == 0)
+                settings.CustomWindowNames.Remove(key);
+            else
+                settings.CustomWindowNames[key] = newName;
+
+            settings.Save();
+            dialog.DialogResult = DialogResult.OK;
+            dialog.Close();
+        };
+
+        dialog.Controls.Add(originalTitleLabel);
+        dialog.Controls.Add(nameBox);
+        dialog.Controls.Add(cancelButton);
+        dialog.Controls.Add(saveButton);
+        dialog.AcceptButton = saveButton;
+        dialog.CancelButton = cancelButton;
+
+        if (settings.Theme is AppTheme.Dark or AppTheme.Dracula)
+        {
+            Color borderColor = settings.Theme == AppTheme.Dracula
+                ? AppTheme.DraculaBorderColor
+                : AppTheme.DarkBorderColor;
+
+            foreach (Button button in new[] { saveButton, cancelButton })
+            {
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderColor = borderColor;
+            }
+
+            nameBox.BackColor = settings.Theme == AppTheme.Dracula
+                ? AppTheme.DraculaBackColor
+                : AppTheme.DarkBackColor;
+            nameBox.ForeColor = ForeColor;
+        }
+
+        nameBox.SelectAll();
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            RefreshApps();
+    }
+
+private async Task BringWindowToFront(WindowInfo window)
 	{
 	    if (!IsWindow(window.Handle))
 	        return;
@@ -2339,7 +2474,11 @@ public sealed class MainForm : Form
 		    int index = grid.Rows.Add(
 		        false,
 		        DBNull.Value,
-		        "    " + window.Title,
+		        "    " + (settings.CustomWindowNames.TryGetValue(
+                    GetCustomWindowNameKey(window), out string? customName) &&
+                    !string.IsNullOrWhiteSpace(customName)
+                        ? customName
+                        : window.Title),
 		        window.ProcessName + ".exe",
 		        window.ProcessId);
 		
