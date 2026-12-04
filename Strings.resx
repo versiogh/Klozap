@@ -543,4 +543,34 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageValidationError" xml:space="preserve">
     <value>Impossible de valider ce snapshot :\n\n{0}</value>
   </data>
+  <data name="SnapshotManageRestoreTooltip" xml:space="preserve">
+    <value>Valide le snapshot, puis tente de rouvrir chaque document identifié et de relancer les applications.</value>
+  </data>
+  <data name="SnapshotRestoreConfirmTitle" xml:space="preserve">
+    <value>Confirmer la restauration</value>
+  </data>
+  <data name="SnapshotRestoreConfirmMessage" xml:space="preserve">
+    <value>Klozap va tenter de rouvrir les documents identifiés et de relancer les applications du snapshot. Les fenêtres ne seront pas encore repositionnées. Continuer ?</value>
+  </data>
+  <data name="SnapshotRestoreResultTitle" xml:space="preserve">
+    <value>Résultat de la restauration</value>
+  </data>
+  <data name="SnapshotRestoreResultSummary" xml:space="preserve">
+    <value>Tentatives terminées : {0} lancée(s), {1} échec(s).</value>
+  </data>
+  <data name="SnapshotRestoreResultDetails" xml:space="preserve">
+    <value>{0}
+
+Détails :
+{1}</value>
+  </data>
+  <data name="SnapshotRestoreItemSuccess" xml:space="preserve">
+    <value>Réussi : {0}</value>
+  </data>
+  <data name="SnapshotRestoreItemFailure" xml:space="preserve">
+    <value>Échec : {0} — {1}</value>
+  </data>
+  <data name="SnapshotRestoreNoActions" xml:space="preserve">
+    <value>Aucun élément n'a pu être tenté.</value>
+  </data>
 </root>
