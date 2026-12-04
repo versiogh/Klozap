@@ -1531,14 +1531,32 @@ public sealed class MainForm : Form
         saveButton.Click += (_, _) =>
         {
             string newName = nameBox.Text.Trim();
-            if (newName.Length == 0)
-                settings.CustomWindowNames.Remove(key);
-            else
-                settings.CustomWindowNames[key] = newName;
 
-            settings.Save();
-            dialog.DialogResult = DialogResult.OK;
-            dialog.Close();
+            try
+            {
+                if (newName.Length == 0)
+                    settings.CustomWindowNames.Remove(key);
+                else
+                    settings.CustomWindowNames[key] = newName;
+
+                settings.Save();
+                dialog.DialogResult = DialogResult.OK;
+                dialog.Close();
+            }
+            catch (Exception ex)
+            {
+                if (string.IsNullOrWhiteSpace(currentName))
+                    settings.CustomWindowNames.Remove(key);
+                else
+                    settings.CustomWindowNames[key] = currentName;
+
+                MessageBox.Show(
+                    dialog,
+                    ex.Message,
+                    Program.AppName,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         };
 
         dialog.Controls.Add(originalTitleLabel);
