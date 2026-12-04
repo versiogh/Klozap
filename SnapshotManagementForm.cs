@@ -10,6 +10,7 @@ internal sealed class SnapshotManagementForm : Form
     private readonly ListView snapshotsList = new();
     private readonly Label statusLabel = new();
     private readonly Button deleteButton = new();
+    private readonly Button editButton = new();
     private readonly Button restoreButton = new();
     private readonly Button shortcutButton = new();
     private readonly string theme;
@@ -51,6 +52,11 @@ internal sealed class SnapshotManagementForm : Form
         statusLabel.AutoSize = true;
         statusLabel.Padding = new Padding(4, 8, 12, 8);
 
+        editButton.Text = getText("SnapshotManageEdit");
+        editButton.AutoSize = true;
+        editButton.Enabled = false;
+        editButton.Click += (_, _) => EditSelectedSnapshot();
+
         deleteButton.Text = getText("SnapshotManageDelete");
         deleteButton.AutoSize = true;
         deleteButton.Enabled = false;
@@ -87,6 +93,7 @@ internal sealed class SnapshotManagementForm : Form
             Padding = new Padding(4),
             Margin = new Padding(0)
         };
+        buttons.Controls.Add(editButton);
         buttons.Controls.Add(deleteButton);
         buttons.Controls.Add(restoreButton);
         buttons.Controls.Add(shortcutButton);
@@ -211,6 +218,7 @@ internal sealed class SnapshotManagementForm : Form
 
     private void UpdateButtons()
     {
+        editButton.Enabled = snapshotsList.SelectedItems.Count > 0;
         deleteButton.Enabled = snapshotsList.SelectedItems.Count > 0;
         restoreButton.Enabled = snapshotsList.SelectedItems.Count > 0;
         shortcutButton.Enabled = false;
@@ -302,6 +310,51 @@ internal sealed class SnapshotManagementForm : Form
         {
             if (!IsDisposed && !Disposing)
                 UpdateButtons();
+        }
+    }
+
+    private void EditSelectedSnapshot()
+    {
+        if (snapshotsList.SelectedItems.Count == 0)
+            return;
+
+        ListViewItem selected = snapshotsList.SelectedItems[0];
+        string path = selected.Tag?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            RefreshSnapshots();
+            return;
+        }
+
+        string currentName = Path.GetFileNameWithoutExtension(path);
+        using SnapshotNameForm nameForm = new(getText, currentName, this, path);
+        if (nameForm.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        try
+        {
+            string renamedPath = SnapshotService.Rename(path, nameForm.SnapshotName);
+            RefreshSnapshots();
+
+            foreach (ListViewItem item in snapshotsList.Items)
+            {
+                if (string.Equals(item.Tag?.ToString(), renamedPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Selected = true;
+                    item.Focused = true;
+                    item.EnsureVisible();
+                    break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotManageRenameError"), ex.Message),
+                getText("SnapshotManageErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
     }
 
