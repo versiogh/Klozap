@@ -166,6 +166,10 @@ internal static class SnapshotWindowRestorer
             {
                 // Le processus n'est plus accessible.
             }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Windows refuse parfois l'accès aux informations d'un processus.
+            }
 
             return true;
         }, IntPtr.Zero);
