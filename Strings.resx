@@ -543,6 +543,9 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
     <value>Enregistrer le raccourci de restauration</value>
   </data>
+  <data name="SnapshotShortcutStarting" xml:space="preserve">
+    <value>Préparation de la restauration du snapshot…</value>
+  </data>
   <data name="SnapshotShortcutDescription" xml:space="preserve">
     <value>Restaurer le snapshot « {0} » avec Klozap</value>
   </data>
