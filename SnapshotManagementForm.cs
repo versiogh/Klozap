@@ -179,7 +179,7 @@ internal sealed class SnapshotManagementForm : Form
             Directory.CreateDirectory(SnapshotService.SnapshotFolder);
 
             foreach (FileInfo file in new DirectoryInfo(SnapshotService.SnapshotFolder)
-                .EnumerateFiles("Snapshot_*.json")
+                .EnumerateFiles("*.json")
                 .OrderByDescending(file => file.LastWriteTime))
             {
                 ListViewItem item = new(file.Name) { Tag = file.FullName };
