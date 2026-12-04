@@ -538,6 +538,21 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageShortcut" xml:space="preserve">
     <value>Create desktop shortcut</value>
   </data>
+  <data name="SnapshotManageShortcutTooltip" xml:space="preserve">
+    <value>Creates a shortcut that launches restoration of this snapshot.</value>
+  </data>
+  <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
+    <value>Save restore shortcut</value>
+  </data>
+  <data name="SnapshotShortcutDescription" xml:space="preserve">
+    <value>Restore snapshot “{0}” with Klozap</value>
+  </data>
+  <data name="SnapshotShortcutFileMissing" xml:space="preserve">
+    <value>The snapshot file could not be found:\n\n{0}</value>
+  </data>
+  <data name="SnapshotShortcutPathMissing" xml:space="preserve">
+    <value>The shortcut does not contain the path of the snapshot to restore.</value>
+  </data>
   <data name="SnapshotManageEmpty" xml:space="preserve">
     <value>No snapshots have been saved.</value>
   </data>
