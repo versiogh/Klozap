@@ -51,15 +51,44 @@ internal static class SnapshotService
         return candidate;
     }
 
-    internal static bool NameExists(string name)
+    internal static bool NameExists(string name, string? excludedPath = null)
     {
         if (string.IsNullOrWhiteSpace(name) || !Directory.Exists(SnapshotFolder))
             return false;
 
         string expectedFileName = name.Trim() + ".json";
         return Directory.EnumerateFiles(SnapshotFolder, "*.json", SearchOption.TopDirectoryOnly)
+            .Where(path => excludedPath is null ||
+                !string.Equals(Path.GetFullPath(path), Path.GetFullPath(excludedPath), StringComparison.OrdinalIgnoreCase))
             .Select(Path.GetFileName)
             .Any(fileName => string.Equals(fileName, expectedFileName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static string Rename(string sourcePath, string name)
+    {
+        string source = Path.GetFullPath(sourcePath);
+        string folder = Path.GetFullPath(SnapshotFolder);
+        if (!string.Equals(Path.GetDirectoryName(source), folder, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(Path.GetExtension(source), ".json", StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(source))
+        {
+            throw new IOException(AppStrings.Get("SnapshotManageRenameSourceError"));
+        }
+
+        string normalizedName = name.Trim();
+        string? validationError = GetNameValidationError(normalizedName, AppStrings.Get);
+        if (validationError is not null)
+            throw new InvalidOperationException(validationError);
+
+        if (NameExists(normalizedName, source))
+            throw new IOException(AppStrings.Get("SnapshotNameDuplicate"));
+
+        string destination = Path.Combine(folder, normalizedName + ".json");
+        if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+            return source;
+
+        File.Move(source, destination);
+        return destination;
     }
 
     internal static string? GetNameValidationError(string name, Func<string, string> getText)
