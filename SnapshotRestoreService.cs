@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 
 namespace CloseAllApps;
@@ -10,17 +12,96 @@ internal sealed record SnapshotValidationResult(
 internal sealed record SnapshotLaunchItemResult(
     string Description,
     bool Started,
+    bool Ignored,
     string? Error);
 
 internal sealed record SnapshotRestoreExecutionResult(
     IReadOnlyList<SnapshotLaunchItemResult> Items)
 {
     internal int StartedCount => Items.Count(item => item.Started);
-    internal int FailedCount => Items.Count(item => !item.Started);
+    internal int FailedCount => Items.Count(item => !item.Started && !item.Ignored);
+    internal int IgnoredCount => Items.Count(item => item.Ignored);
 }
 
 internal static class SnapshotRestoreService
 {
+    private sealed record ExistingWindow(string ProcessName, string Title);
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowTextLength(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    private static List<ExistingWindow> GetExistingWindows()
+    {
+        List<ExistingWindow> windows = new();
+
+        EnumWindows((handle, _) =>
+        {
+            if (!IsWindowVisible(handle))
+                return true;
+
+            int length = GetWindowTextLength(handle);
+            if (length <= 0)
+                return true;
+
+            StringBuilder title = new(length + 1);
+            GetWindowText(handle, title, title.Capacity);
+            string windowTitle = title.ToString().Trim();
+            if (windowTitle.Length == 0)
+                return true;
+
+            GetWindowThreadProcessId(handle, out uint processId);
+            if (processId == 0)
+                return true;
+
+            try
+            {
+                using Process process = Process.GetProcessById((int)processId);
+                windows.Add(new ExistingWindow(process.ProcessName, windowTitle));
+            }
+            catch (ArgumentException)
+            {
+                // Le processus a pu se terminer pendant l'énumération.
+            }
+            catch (InvalidOperationException)
+            {
+                // Le processus n'est plus accessible.
+            }
+
+            return true;
+        }, IntPtr.Zero);
+
+        return windows;
+    }
+
+    private static bool IsDocumentAlreadyOpen(
+        SnapshotEntry entry,
+        string fullDocumentPath,
+        IReadOnlyList<ExistingWindow> existingWindows)
+    {
+        string fileName = Path.GetFileName(fullDocumentPath);
+        string expectedProcess = Path.GetFileNameWithoutExtension(entry.ProcessName);
+        if (string.IsNullOrWhiteSpace(expectedProcess))
+            return false;
+
+        return existingWindows.Any(window =>
+            string.Equals(window.ProcessName, expectedProcess, StringComparison.OrdinalIgnoreCase) &&
+            window.Title.Contains(fileName, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = false
@@ -124,6 +205,7 @@ internal static class SnapshotRestoreService
         ArgumentNullException.ThrowIfNull(snapshot);
 
         List<SnapshotLaunchItemResult> results = new();
+        List<ExistingWindow> existingWindows = GetExistingWindows();
         HashSet<string> startedDocuments = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> startedApplications = new(StringComparer.OrdinalIgnoreCase);
 
@@ -143,13 +225,23 @@ internal static class SnapshotRestoreService
                     results.Add(new SnapshotLaunchItemResult(
                         description,
                         false,
+                        false,
                         "Le chemin du document est absent ou le fichier est introuvable."));
                     continue;
                 }
 
                 string fullDocumentPath = Path.GetFullPath(documentPath);
                 if (!startedDocuments.Add(fullDocumentPath))
+                {
+                    results.Add(new SnapshotLaunchItemResult(description, false, true, null));
                     continue;
+                }
+
+                if (IsDocumentAlreadyOpen(entry, fullDocumentPath, existingWindows))
+                {
+                    results.Add(new SnapshotLaunchItemResult(description, false, true, null));
+                    continue;
+                }
 
                 try
                 {
@@ -160,7 +252,7 @@ internal static class SnapshotRestoreService
                     };
 
                     Process.Start(startInfo);
-                    results.Add(new SnapshotLaunchItemResult(description, true, null));
+                    results.Add(new SnapshotLaunchItemResult(description, true, false, null));
                 }
                 catch (Exception ex) when (
                     ex is ArgumentException ||
@@ -170,7 +262,7 @@ internal static class SnapshotRestoreService
                     ex is DirectoryNotFoundException ||
                     ex is NotSupportedException)
                 {
-                    results.Add(new SnapshotLaunchItemResult(description, false, ex.Message));
+                    results.Add(new SnapshotLaunchItemResult(description, false, false, ex.Message));
                 }
 
                 continue;
@@ -182,6 +274,7 @@ internal static class SnapshotRestoreService
             {
                 results.Add(new SnapshotLaunchItemResult(
                     applicationDescription,
+                    false,
                     false,
                     "Le chemin de l'exécutable est absent ou le fichier est introuvable."));
                 continue;
@@ -204,7 +297,7 @@ internal static class SnapshotRestoreService
                     startInfo.ArgumentList.Add(argument);
 
                 Process.Start(startInfo);
-                results.Add(new SnapshotLaunchItemResult(applicationDescription, true, null));
+                results.Add(new SnapshotLaunchItemResult(applicationDescription, true, false, null));
             }
             catch (Exception ex) when (
                 ex is ArgumentException ||
@@ -214,7 +307,7 @@ internal static class SnapshotRestoreService
                 ex is DirectoryNotFoundException ||
                 ex is NotSupportedException)
             {
-                results.Add(new SnapshotLaunchItemResult(applicationDescription, false, ex.Message));
+                results.Add(new SnapshotLaunchItemResult(applicationDescription, false, false, ex.Message));
             }
         }
 
