@@ -278,25 +278,23 @@ internal sealed class SnapshotManagementForm : Form
                 MessageBoxButtons.OK,
                 result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
-        catch (Exception ex) when (
-            ex is ArgumentException ||
-            ex is IOException ||
-            ex is UnauthorizedAccessException ||
-            ex is InvalidDataException ||
-            ex is NotSupportedException ||
-            ex is System.Text.Json.JsonException ||
-            ex is System.ComponentModel.Win32Exception)
+        catch (Exception ex)
         {
-            MessageBox.Show(
-                this,
-                string.Format(getText("SnapshotManageValidationError"), ex.Message),
-                getText("SnapshotManageErrorTitle"),
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            // La fenêtre peut avoir été fermée pendant l'attente de création des fenêtres restaurées.
+            if (!IsDisposed && !Disposing && IsHandleCreated)
+            {
+                MessageBox.Show(
+                    this,
+                    string.Format(getText("SnapshotManageValidationError"), ex.Message),
+                    getText("SnapshotManageErrorTitle"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
         finally
         {
-            UpdateButtons();
+            if (!IsDisposed && !Disposing)
+                UpdateButtons();
         }
     }
 
