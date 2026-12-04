@@ -485,6 +485,14 @@ public sealed class MainForm : Form
         row.Cells["Selected"].Value = !selected;
     };
 
+    grid.CellDoubleClick += async (_, e) =>
+    {
+        if (e.RowIndex < 0 || grid.Rows[e.RowIndex].Tag is not WindowInfo window)
+            return;
+
+        await BringWindowToFront(window);
+    };
+
     grid.CellValueChanged += Grid_CellValueChanged;
 	    grid.RowPostPaint += Grid_RowPostPaint;
 	    grid.CellPainting += Grid_CellPainting;
