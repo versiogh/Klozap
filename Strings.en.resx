@@ -649,4 +649,7 @@ Details:
   <data name="ActivityRestoringSnapshot" xml:space="preserve">
     <value>Restoring snapshot…</value>
   </data>
+  <data name="AboutGitHub" xml:space="preserve">
+    <value>Klozap on GitHub</value>
+  </data>
 </root>
