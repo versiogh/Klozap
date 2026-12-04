@@ -269,6 +269,16 @@ internal static class SnapshotRestoreService
             }
 
             string applicationDescription = entry.ProcessName;
+            string expectedApplicationProcess = Path.GetFileNameWithoutExtension(entry.ProcessName);
+            if (!string.IsNullOrWhiteSpace(expectedApplicationProcess) &&
+                existingWindows.Any(window =>
+                    string.Equals(window.ProcessName, expectedApplicationProcess, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(window.Title, entry.WindowTitle, StringComparison.OrdinalIgnoreCase)))
+            {
+                results.Add(new SnapshotLaunchItemResult(applicationDescription, false, true, null));
+                continue;
+            }
+
             string? executablePath = entry.ExecutablePath;
             if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
             {
