@@ -1747,7 +1747,7 @@ public sealed class MainForm : Form
         if (closingInProgress)
             return;
 
-        using ExclusionsForm form = new(exclusions, settings.Theme);
+        using ExclusionsForm form = new(exclusions, settings.Theme, settings);
         form.TopMost = this.TopMost;
         if (form.ShowDialog(this) == DialogResult.OK)
             RefreshApps();
