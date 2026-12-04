@@ -46,6 +46,24 @@ internal static class Program
 	    MainForm.RunSnapshotSelection(settings);
 	    return;
 	}
+
+	int restoreSnapshotArgument = Array.FindIndex(args, arg => string.Equals(
+	    arg, "--restore-snapshot", StringComparison.OrdinalIgnoreCase));
+	if (restoreSnapshotArgument >= 0)
+	{
+	    if (restoreSnapshotArgument + 1 >= args.Length)
+	    {
+	        MessageBox.Show(
+	            AppStrings.Get("SnapshotShortcutPathMissing"),
+	            AppStrings.Get("SnapshotRestoreResultTitle"),
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Error);
+	        return;
+	    }
+
+	    SnapshotShortcutRestoreForm.Run(args[restoreSnapshotArgument + 1], settings);
+	    return;
+	}
 	
 	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all", StringComparison.OrdinalIgnoreCase)))
@@ -841,7 +859,10 @@ public sealed class MainForm : Form
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
 		// Snapshot
 		var snapshotMenuItem = new ToolStripMenuItem(
-		    AppStrings.Get("MenuSnapshot"));
+		    AppStrings.Get("MenuSnapshot"))
+		{
+		    Font = new Font(SystemFonts.MenuFont, FontStyle.Bold)
+		};
 
 		snapshotMenuItem.Click += (_, _) =>
 		{
