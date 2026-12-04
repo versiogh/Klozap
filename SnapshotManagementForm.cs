@@ -70,6 +70,7 @@ internal sealed class SnapshotManagementForm : Form
         shortcutButton.Text = getText("SnapshotManageShortcut");
         shortcutButton.AutoSize = true;
         shortcutButton.Enabled = false;
+        shortcutButton.Click += (_, _) => CreateSnapshotShortcut();
 
         Button cancelButton = new()
         {
@@ -81,7 +82,7 @@ internal sealed class SnapshotManagementForm : Form
 
         ToolTip toolTip = new() { ShowAlways = true };
         toolTip.SetToolTip(restoreButton, getText("SnapshotManageRestoreTooltip"));
-        toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutUnavailable"));
+        toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutTooltip"));
 
         FlowLayoutPanel buttons = new()
         {
@@ -222,7 +223,7 @@ internal sealed class SnapshotManagementForm : Form
         editButton.Enabled = selectedCount == 1;
         deleteButton.Enabled = selectedCount > 0;
         restoreButton.Enabled = selectedCount == 1;
-        shortcutButton.Enabled = false;
+        shortcutButton.Enabled = selectedCount == 1;
     }
 
     private async Task RestoreSelectedSnapshotAsync()
@@ -356,6 +357,89 @@ internal sealed class SnapshotManagementForm : Form
                 getText("SnapshotManageErrorTitle"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
+        }
+    }
+
+    private void CreateSnapshotShortcut()
+    {
+        if (snapshotsList.SelectedItems.Count != 1)
+            return;
+
+        string snapshotPath = snapshotsList.SelectedItems[0].Tag?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(snapshotPath) || !File.Exists(snapshotPath))
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotShortcutFileMissing"), snapshotPath),
+                getText("SnapshotManageErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            RefreshSnapshots();
+            return;
+        }
+
+        string snapshotName = Path.GetFileNameWithoutExtension(snapshotPath);
+        string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+
+        using SaveFileDialog dialog = new()
+        {
+            Title = getText("SnapshotShortcutSaveTitle"),
+            FileName = snapshotName + ".lnk",
+            InitialDirectory = Directory.Exists(desktopPath) ? desktopPath : SnapshotService.SnapshotFolder,
+            DefaultExt = "lnk",
+            AddExtension = true,
+            Filter = "Windows shortcut (*.lnk)|*.lnk",
+            OverwritePrompt = true
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        object? shell = null;
+        object? shortcut = null;
+        try
+        {
+            Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is null)
+                throw new InvalidOperationException("WScript.Shell is unavailable.");
+
+            shell = Activator.CreateInstance(shellType);
+            if (shell is null)
+                throw new InvalidOperationException("Unable to initialize WScript.Shell.");
+
+            dynamic shellObject = shell;
+            shortcut = shellObject.CreateShortcut(dialog.FileName);
+            dynamic shortcutObject = shortcut;
+
+            shortcutObject.TargetPath = Application.ExecutablePath;
+            shortcutObject.Arguments = "--restore-snapshot \"" + Path.GetFullPath(snapshotPath) + "\"";
+            shortcutObject.WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath)!;
+            shortcutObject.IconLocation = Application.ExecutablePath + ",0";
+            shortcutObject.Description = string.Format(getText("SnapshotShortcutDescription"), snapshotName);
+            shortcutObject.Save();
+
+            MessageBox.Show(
+                this,
+                getText("ShortcutCreated"),
+                Program.AppName,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("ShortcutCreateError"), ex.Message),
+                getText("ShortcutErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+        finally
+        {
+            if (shortcut is not null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut))
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shortcut);
+            if (shell is not null && System.Runtime.InteropServices.Marshal.IsComObject(shell))
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
         }
     }
 
