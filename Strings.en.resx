@@ -557,7 +557,7 @@ For processes that also have identified documents, you can back up those documen
     <value>Restoration result</value>
   </data>
   <data name="SnapshotRestoreResultSummary" xml:space="preserve">
-    <value>Attempts completed: {0} started, {1} failed.</value>
+    <value>Attempts completed: {0} started, {1} failed, {2} ignored.</value>
   </data>
   <data name="SnapshotRestoreResultDetails" xml:space="preserve">
     <value>{0}
@@ -570,6 +570,9 @@ Details:
   </data>
   <data name="SnapshotRestoreItemFailure" xml:space="preserve">
     <value>Failed: {0} — {1}</value>
+  </data>
+  <data name="SnapshotRestoreItemIgnored" xml:space="preserve">
+    <value>Ignored (already open): {0}</value>
   </data>
   <data name="SnapshotRestoreNoActions" xml:space="preserve">
     <value>No items could be attempted.</value>
