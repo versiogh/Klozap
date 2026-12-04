@@ -9,6 +9,8 @@ internal sealed class SnapshotNameForm : Form
     private readonly TextBox nameTextBox = new();
     private readonly Label errorLabel = new();
 
+    private string? ExistingPath { get; }
+
     internal string SnapshotName
     {
         get
@@ -20,9 +22,10 @@ internal sealed class SnapshotNameForm : Form
         }
     }
 
-    internal SnapshotNameForm(Func<string, string> getText, string suggestedName, Form owner)
+    internal SnapshotNameForm(Func<string, string> getText, string suggestedName, Form owner, string? existingPath = null)
     {
         this.getText = getText;
+        ExistingPath = existingPath;
 
         Text = getText("SnapshotNameTitle");
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -99,7 +102,7 @@ internal sealed class SnapshotNameForm : Form
     {
         string name = SnapshotName;
         string? error = SnapshotService.GetNameValidationError(name, getText);
-        if (error is null && SnapshotService.NameExists(name))
+        if (error is null && SnapshotService.NameExists(name, ExistingPath))
             error = getText("SnapshotNameDuplicate");
 
         if (error is not null)
