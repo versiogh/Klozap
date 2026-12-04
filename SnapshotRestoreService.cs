@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace CloseAllApps;
@@ -5,6 +6,18 @@ namespace CloseAllApps;
 internal sealed record SnapshotValidationResult(
     SnapshotDocument Snapshot,
     IReadOnlyList<string> Warnings);
+
+internal sealed record SnapshotLaunchItemResult(
+    string Description,
+    bool Started,
+    string? Error);
+
+internal sealed record SnapshotRestoreExecutionResult(
+    IReadOnlyList<SnapshotLaunchItemResult> Items)
+{
+    internal int StartedCount => Items.Count(item => item.Started);
+    internal int FailedCount => Items.Count(item => !item.Started);
+}
 
 internal static class SnapshotRestoreService
 {
@@ -104,5 +117,107 @@ internal static class SnapshotRestoreService
         }
 
         return new SnapshotValidationResult(snapshot, warnings);
+    }
+
+    internal static SnapshotRestoreExecutionResult StartEntries(SnapshotDocument snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        List<SnapshotLaunchItemResult> results = new();
+        HashSet<string> startedDocuments = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> startedApplications = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (SnapshotEntry entry in snapshot.Entries)
+        {
+            string kind = entry.Kind ?? string.Empty;
+
+            if (string.Equals(kind, nameof(SnapshotCandidateKind.Document), StringComparison.OrdinalIgnoreCase))
+            {
+                string? documentPath = entry.DocumentPath;
+                string description = string.IsNullOrWhiteSpace(documentPath)
+                    ? entry.WindowTitle
+                    : Path.GetFileName(documentPath);
+
+                if (string.IsNullOrWhiteSpace(documentPath) || !File.Exists(documentPath))
+                {
+                    results.Add(new SnapshotLaunchItemResult(
+                        description,
+                        false,
+                        "Le chemin du document est absent ou le fichier est introuvable."));
+                    continue;
+                }
+
+                string fullDocumentPath = Path.GetFullPath(documentPath);
+                if (!startedDocuments.Add(fullDocumentPath))
+                    continue;
+
+                try
+                {
+                    ProcessStartInfo startInfo = new()
+                    {
+                        FileName = fullDocumentPath,
+                        UseShellExecute = true
+                    };
+
+                    Process.Start(startInfo);
+                    results.Add(new SnapshotLaunchItemResult(description, true, null));
+                }
+                catch (Exception ex) when (
+                    ex is ArgumentException ||
+                    ex is InvalidOperationException ||
+                    ex is System.ComponentModel.Win32Exception ||
+                    ex is FileNotFoundException ||
+                    ex is DirectoryNotFoundException ||
+                    ex is NotSupportedException)
+                {
+                    results.Add(new SnapshotLaunchItemResult(description, false, ex.Message));
+                }
+
+                continue;
+            }
+
+            string applicationDescription = entry.ProcessName;
+            string? executablePath = entry.ExecutablePath;
+            if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
+            {
+                results.Add(new SnapshotLaunchItemResult(
+                    applicationDescription,
+                    false,
+                    "Le chemin de l'exécutable est absent ou le fichier est introuvable."));
+                continue;
+            }
+
+            string[] arguments = entry.LaunchArguments ?? Array.Empty<string>();
+            string applicationKey = Path.GetFullPath(executablePath) + "\0" + string.Join("\0", arguments);
+            if (!startedApplications.Add(applicationKey))
+                continue;
+
+            try
+            {
+                ProcessStartInfo startInfo = new()
+                {
+                    FileName = Path.GetFullPath(executablePath),
+                    UseShellExecute = false
+                };
+
+                foreach (string argument in arguments)
+                    startInfo.ArgumentList.Add(argument);
+
+                Process.Start(startInfo);
+                results.Add(new SnapshotLaunchItemResult(applicationDescription, true, null));
+            }
+            catch (Exception ex) when (
+                ex is ArgumentException ||
+                ex is InvalidOperationException ||
+                ex is System.ComponentModel.Win32Exception ||
+                ex is FileNotFoundException ||
+                ex is DirectoryNotFoundException ||
+                ex is NotSupportedException)
+            {
+                results.Add(new SnapshotLaunchItemResult(applicationDescription, false, ex.Message));
+            }
+        }
+
+        return new SnapshotRestoreExecutionResult(results);
     }
 }
