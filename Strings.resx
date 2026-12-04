@@ -651,4 +651,16 @@ Détails :
   <data name="AboutGitHub" xml:space="preserve">
     <value>Projet GitHub de Klozap</value>
   </data>
+  <data name="MenuCustomWindowName" xml:space="preserve">
+    <value>Personnaliser le nom d’affichage…</value>
+  </data>
+  <data name="CustomWindowNameTitle" xml:space="preserve">
+    <value>Personnaliser le nom d’affichage</value>
+  </data>
+  <data name="CustomWindowNameOriginal" xml:space="preserve">
+    <value>Titre original :</value>
+  </data>
+  <data name="ButtonSave" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
 </root>
