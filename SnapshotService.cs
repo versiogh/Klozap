@@ -36,8 +36,20 @@ internal static class SnapshotService
         WriteIndented = true
     };
 
-    internal static string GetSuggestedName(DateTime? dateTime = null) =>
-        $"Snapshot_{(dateTime ?? DateTime.Now):yyyy-MM-dd_HH-mm-ss}";
+    internal static string GetSuggestedName(DateTime? dateTime = null)
+    {
+        string baseName = $"Snapshot_{(dateTime ?? DateTime.Now):yyyy-MM-dd_HH-mm-ss}";
+        string candidate = baseName;
+        int suffix = 1;
+
+        while (NameExists(candidate))
+        {
+            candidate = $"{baseName}_{suffix:D2}";
+            suffix++;
+        }
+
+        return candidate;
+    }
 
     internal static bool NameExists(string name)
     {
