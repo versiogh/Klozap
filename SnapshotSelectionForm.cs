@@ -704,17 +704,6 @@ internal sealed class SnapshotSelectionForm : Form
 
     private void ConfirmSnapshotAction()
     {
-        if (MessageBox.Show(
-            this,
-            getText("SnapshotConfirmMessage"),
-            getText("SnapshotConfirmTitle"),
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question,
-            MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-        {
-            return;
-        }
-
         List<SnapshotCandidate> selectedCandidates = grid.Rows
             .Cast<DataGridViewRow>()
             .Where(row =>
@@ -761,9 +750,17 @@ internal sealed class SnapshotSelectionForm : Form
             }
         }
 
+        using SnapshotNameForm nameForm = new(
+            getText,
+            SnapshotService.GetSuggestedName(),
+            this);
+
+        if (nameForm.ShowDialog(this) != DialogResult.OK)
+            return;
+
         try
         {
-            string snapshotPath = SnapshotService.Create(selectedCandidates);
+            string snapshotPath = SnapshotService.Create(selectedCandidates, nameForm.SnapshotName);
             MessageBox.Show(
                 this,
                 string.Format(getText("SnapshotCreated"), snapshotPath),
@@ -781,6 +778,7 @@ internal sealed class SnapshotSelectionForm : Form
                 MessageBoxIcon.Error);
         }
     }
+
 
     private void CopySelectedPaths()
     {
