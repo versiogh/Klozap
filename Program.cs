@@ -162,6 +162,8 @@ public sealed class MainForm : Form
 
     private bool closingInProgress;
     private bool updatingSelection;
+    private IntPtr lastDoubleClickedWindow = IntPtr.Zero;
+    private bool lastDoubleClickRestored;
 
     private const uint WM_CLOSE = 0x0010;
 
@@ -490,7 +492,22 @@ public sealed class MainForm : Form
         if (e.RowIndex < 0 || grid.Rows[e.RowIndex].Tag is not WindowInfo window)
             return;
 
+        if (lastDoubleClickedWindow == window.Handle && lastDoubleClickRestored)
+        {
+            if (IsWindow(window.Handle))
+            {
+                GetWindowThreadProcessId(window.Handle, out uint processId);
+                if (processId == (uint)window.ProcessId)
+                    ShowWindowAsync(window.Handle, 6); // SW_MINIMIZE
+            }
+
+            lastDoubleClickRestored = false;
+            return;
+        }
+
         await BringWindowToFront(window);
+        lastDoubleClickedWindow = window.Handle;
+        lastDoubleClickRestored = true;
     };
 
     grid.CellValueChanged += Grid_CellValueChanged;
