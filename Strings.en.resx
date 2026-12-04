@@ -544,6 +544,9 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
     <value>Save restore shortcut</value>
   </data>
+  <data name="SnapshotShortcutStarting" xml:space="preserve">
+    <value>Preparing snapshot restoration…</value>
+  </data>
   <data name="SnapshotShortcutDescription" xml:space="preserve">
     <value>Restore snapshot “{0}” with Klozap</value>
   </data>
