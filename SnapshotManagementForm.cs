@@ -13,6 +13,7 @@ internal sealed class SnapshotManagementForm : Form
     private readonly Button editButton = new();
     private readonly Button restoreButton = new();
     private readonly Button shortcutButton = new();
+    private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly string theme;
 
     internal SnapshotManagementForm(Func<string, string> getText, AppSettings settings)
@@ -52,37 +53,37 @@ internal sealed class SnapshotManagementForm : Form
         statusLabel.AutoSize = true;
         statusLabel.Padding = new Padding(4, 8, 12, 8);
 
-        editButton.Text = getText("SnapshotManageEdit");
-        editButton.AutoSize = true;
+        ConfigureIconButton(editButton, "edit.png", "editb.png", getText("SnapshotManageEditTooltip"));
+        editButton.AccessibleName = getText("SnapshotManageEdit");
         editButton.Enabled = false;
         editButton.Click += (_, _) => EditSelectedSnapshot();
 
-        deleteButton.Text = getText("SnapshotManageDelete");
-        deleteButton.AutoSize = true;
+        ConfigureIconButton(deleteButton, "minus.png", "minusb.png", getText("SnapshotManageDeleteTooltip"));
+        deleteButton.AccessibleName = getText("SnapshotManageDelete");
         deleteButton.Enabled = false;
         deleteButton.Click += (_, _) => DeleteSelectedSnapshots();
 
-        restoreButton.Text = getText("SnapshotManageRestore");
-        restoreButton.AutoSize = true;
+        ConfigureIconButton(restoreButton, "restore.png", "restoreb.png", getText("SnapshotManageRestoreTooltip"));
+        restoreButton.AccessibleName = getText("SnapshotManageRestore");
         restoreButton.Enabled = false;
         restoreButton.Click += async (_, _) => await RestoreSelectedSnapshotAsync();
 
-        shortcutButton.Text = getText("SnapshotManageShortcut");
-        shortcutButton.AutoSize = true;
+        ConfigureIconButton(shortcutButton, "link.png", "linkb.png", getText("SnapshotManageShortcutTooltip"));
+        shortcutButton.AccessibleName = getText("SnapshotManageShortcut");
         shortcutButton.Enabled = false;
         shortcutButton.Click += (_, _) => CreateSnapshotShortcut();
 
-        Button cancelButton = new()
-        {
-            Text = getText("SnapshotClose"),
-            AutoSize = true,
-            DialogResult = DialogResult.Cancel
-        };
+        Button cancelButton = new() { DialogResult = DialogResult.Cancel };
+        ConfigureIconButton(cancelButton, "exit.png", "exitb.png", getText("SnapshotManageCloseTooltip"));
+        cancelButton.AccessibleName = getText("SnapshotClose");
         cancelButton.Click += (_, _) => Close();
 
-        ToolTip toolTip = new() { ShowAlways = true };
-        toolTip.SetToolTip(restoreButton, getText("SnapshotManageRestoreTooltip"));
-        toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutTooltip"));
+        FormClosed += (_, _) =>
+        {
+            foreach (Button button in new[] { editButton, deleteButton, restoreButton, shortcutButton, cancelButton })
+                button.Image?.Dispose();
+            buttonToolTip.Dispose();
+        };
 
         FlowLayoutPanel buttons = new()
         {
@@ -132,7 +133,41 @@ internal sealed class SnapshotManagementForm : Form
         RefreshSnapshots();
     }
 
-    private void RestoreManagementBounds()
+        private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip)
+    {
+        bool darkTheme = theme is AppTheme.Dark or AppTheme.Dracula;
+        string resourceName = $"CloseAllApps.{(darkTheme ? darkIcon : lightIcon)}";
+
+        using Stream? stream = typeof(SnapshotManagementForm).Assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+            throw new InvalidOperationException($"Missing icon resource: {resourceName}");
+
+        using Image source = Image.FromStream(stream);
+        Bitmap icon = new(20, 20);
+        using (Graphics graphics = Graphics.FromImage(icon))
+        {
+            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+            graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            graphics.Clear(Color.Transparent);
+            graphics.DrawImage(source, new Rectangle(0, 0, 20, 20));
+        }
+
+        button.Text = string.Empty;
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0;
+        button.Image = icon;
+        button.ImageAlign = ContentAlignment.MiddleCenter;
+        button.TextImageRelation = TextImageRelation.Overlay;
+        button.AutoSize = false;
+        button.Size = new Size(36, 32);
+        button.Margin = new Padding(3);
+        button.Padding = new Padding(3);
+        button.AccessibleName = tooltip;
+        buttonToolTip.SetToolTip(button, tooltip);
+    }
+
+private void RestoreManagementBounds()
     {
         if (!settings.SnapshotManagementWindowX.HasValue ||
             !settings.SnapshotManagementWindowY.HasValue ||
