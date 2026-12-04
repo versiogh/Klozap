@@ -247,15 +247,18 @@ internal sealed class SnapshotManagementForm : Form
                 return;
 
             SnapshotRestoreExecutionResult result = SnapshotRestoreService.StartEntries(validation.Snapshot);
-            List<string> details = result.Items.Select(item => item.Started
-                ? string.Format(getText("SnapshotRestoreItemSuccess"), item.Description)
-                : string.Format(getText("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
+            List<string> details = result.Items.Select(item => item.Ignored
+                ? string.Format(getText("SnapshotRestoreItemIgnored"), item.Description)
+                : item.Started
+                    ? string.Format(getText("SnapshotRestoreItemSuccess"), item.Description)
+                    : string.Format(getText("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
                 .ToList();
 
             string summary = string.Format(
                 getText("SnapshotRestoreResultSummary"),
                 result.StartedCount,
-                result.FailedCount);
+                result.FailedCount,
+                result.IgnoredCount);
 
             string message = result.Items.Count == 0
                 ? getText("SnapshotRestoreNoActions")
