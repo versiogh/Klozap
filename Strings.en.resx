@@ -526,4 +526,22 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageErrorTitle" xml:space="preserve">
     <value>Snapshot management error</value>
   </data>
+  <data name="SnapshotManageValidate" xml:space="preserve">
+    <value>Validate</value>
+  </data>
+  <data name="SnapshotManageValidateTooltip" xml:space="preserve">
+    <value>Checks the snapshot format and paths. Actual restoration is not available yet.</value>
+  </data>
+  <data name="SnapshotManageValidationTitle" xml:space="preserve">
+    <value>Snapshot validation</value>
+  </data>
+  <data name="SnapshotManageValidationSuccess" xml:space="preserve">
+    <value>The snapshot is valid. Actual restoration will be added in a later step.</value>
+  </data>
+  <data name="SnapshotManageValidationWarnings" xml:space="preserve">
+    <value>The snapshot was read, but some items need your attention:\n\n{0}\n\nActual restoration is not available yet.</value>
+  </data>
+  <data name="SnapshotManageValidationError" xml:space="preserve">
+    <value>Unable to validate this snapshot:\n\n{0}</value>
+  </data>
 </root>
