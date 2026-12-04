@@ -576,4 +576,13 @@ Détails :
   <data name="SnapshotRestoreNoActions" xml:space="preserve">
     <value>Aucun élément n'a pu être tenté.</value>
   </data>
+  <data name="ActivityWindowTitle" xml:space="preserve">
+    <value>Klozap — opération en cours</value>
+  </data>
+  <data name="ActivityClosingWindows" xml:space="preserve">
+    <value>Fermeture des fenêtres en cours…</value>
+  </data>
+  <data name="ActivityRestoringSnapshot" xml:space="preserve">
+    <value>Restauration du snapshot en cours…</value>
+  </data>
 </root>
