@@ -532,6 +532,30 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageColumnSize" xml:space="preserve">
     <value>Size</value>
   </data>
+  <data name="ExclusionsAddTooltip" xml:space="preserve">
+    <value>Add an exclusion</value>
+  </data>
+  <data name="ExclusionsEditTooltip" xml:space="preserve">
+    <value>Edit selected exclusion</value>
+  </data>
+  <data name="ExclusionsRemoveTooltip" xml:space="preserve">
+    <value>Remove selected exclusion</value>
+  </data>
+  <data name="ExclusionsCancelTooltip" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ExclusionsOkTooltip" xml:space="preserve">
+    <value>Save exclusions</value>
+  </data>
+  <data name="SnapshotManageEditTooltip" xml:space="preserve">
+    <value>Edit selected snapshot</value>
+  </data>
+  <data name="SnapshotManageDeleteTooltip" xml:space="preserve">
+    <value>Delete selected snapshot</value>
+  </data>
+  <data name="SnapshotManageCloseTooltip" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="SnapshotManageEdit" xml:space="preserve">
     <value>Edit</value>
   </data>
@@ -551,7 +575,7 @@ For processes that also have identified documents, you can back up those documen
     <value>Create desktop shortcut</value>
   </data>
   <data name="SnapshotManageShortcutTooltip" xml:space="preserve">
-    <value>Creates a shortcut that launches restoration of this snapshot.</value>
+    <value>Create shortcut</value>
   </data>
   <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
     <value>Save restore shortcut</value>
