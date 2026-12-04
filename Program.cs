@@ -159,7 +159,14 @@ public sealed class MainForm : Form
     private static extern bool IsZoomed(IntPtr hWnd);
 
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+    private static extern bool GetWindowPlacement(IntPtr hWnd, ref NativeWindowPlacement placement);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
@@ -168,6 +175,17 @@ public sealed class MainForm : Form
         public int Top;
         public int Right;
         public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeWindowPlacement
+    {
+        public int Length;
+        public int Flags;
+        public int ShowCmd;
+        public NativePoint MinPosition;
+        public NativePoint MaxPosition;
+        public NativeRect NormalPosition;
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -1949,17 +1967,21 @@ public sealed class MainForm : Form
 	        List<SnapshotCandidate> candidates = SnapshotCandidateDiscovery.Discover(
 	            windows.Select(window =>
                 {
-                    NativeRect rect = default;
-                    bool hasRect = GetWindowRect(window.Handle, out rect);
+                    NativeWindowPlacement placement = new()
+                    {
+                        Length = Marshal.SizeOf<NativeWindowPlacement>()
+                    };
+                    bool hasPlacement = GetWindowPlacement(window.Handle, ref placement);
+                    NativeRect rect = hasPlacement ? placement.NormalPosition : default;
                     return new SnapshotWindow(
                         window.ProcessId,
                         window.ProcessName,
                         window.Title,
                         window.ExecutablePath,
-                        hasRect ? rect.Left : 0,
-                        hasRect ? rect.Top : 0,
-                        hasRect ? Math.Max(0, rect.Right - rect.Left) : 0,
-                        hasRect ? Math.Max(0, rect.Bottom - rect.Top) : 0,
+                        hasPlacement ? rect.Left : 0,
+                        hasPlacement ? rect.Top : 0,
+                        hasPlacement ? Math.Max(0, rect.Right - rect.Left) : 0,
+                        hasPlacement ? Math.Max(0, rect.Bottom - rect.Top) : 0,
                         IsIconic(window.Handle),
                         IsZoomed(window.Handle));
                 }));
