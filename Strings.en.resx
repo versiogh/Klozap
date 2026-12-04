@@ -70,7 +70,7 @@
     <value>Memory (MB)</value>
   </data>
   <data name="TooltipColumnMemory" xml:space="preserve">
-    <value>Working Set: physical memory used by the process. The same value may appear for multiple windows belonging to the same process.</value>
+    <value>Working Set: physical memory in use. The value appears once on the group row; if multiple distinct processes share the same name, their Working Sets are added together. Individual window rows remain blank.</value>
   </data>
   <data name="ColumnApp" xml:space="preserve">
     <value>Application(s)</value>
