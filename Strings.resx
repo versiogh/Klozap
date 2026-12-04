@@ -555,6 +555,12 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageDeleteConfirm" xml:space="preserve">
     <value>Supprimer définitivement le snapshot « {0} » ?</value>
   </data>
+  <data name="SnapshotManageDeleteMultipleConfirm" xml:space="preserve">
+    <value>Supprimer définitivement les {0} snapshots sélectionnés ?</value>
+  </data>
+  <data name="SnapshotManageDeleteSourceMissing" xml:space="preserve">
+    <value>le fichier est introuvable</value>
+  </data>
   <data name="SnapshotManageDeleteError" xml:space="preserve">
     <value>Impossible de supprimer le snapshot :\n\n{0}</value>
   </data>
