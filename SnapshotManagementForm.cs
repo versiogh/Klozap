@@ -59,7 +59,7 @@ internal sealed class SnapshotManagementForm : Form
         restoreButton.Text = getText("SnapshotManageRestore");
         restoreButton.AutoSize = true;
         restoreButton.Enabled = false;
-        restoreButton.Click += (_, _) => RestoreSelectedSnapshot();
+        restoreButton.Click += async (_, _) => await RestoreSelectedSnapshotAsync();
 
         shortcutButton.Text = getText("SnapshotManageShortcut");
         shortcutButton.AutoSize = true;
@@ -216,7 +216,7 @@ internal sealed class SnapshotManagementForm : Form
         shortcutButton.Enabled = false;
     }
 
-    private void RestoreSelectedSnapshot()
+    private async Task RestoreSelectedSnapshotAsync()
     {
         if (snapshotsList.SelectedItems.Count == 0)
             return;
@@ -246,7 +246,11 @@ internal sealed class SnapshotManagementForm : Form
             if (answer != DialogResult.Yes)
                 return;
 
+            restoreButton.Enabled = false;
+            HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
             SnapshotRestoreExecutionResult result = SnapshotRestoreService.StartEntries(validation.Snapshot);
+            await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
+
             List<string> details = result.Items.Select(item => item.Ignored
                 ? string.Format(getText("SnapshotRestoreItemIgnored"), item.Description)
                 : item.Started
@@ -280,7 +284,8 @@ internal sealed class SnapshotManagementForm : Form
             ex is UnauthorizedAccessException ||
             ex is InvalidDataException ||
             ex is NotSupportedException ||
-            ex is System.Text.Json.JsonException)
+            ex is System.Text.Json.JsonException ||
+            ex is System.ComponentModel.Win32Exception)
         {
             MessageBox.Show(
                 this,
@@ -288,6 +293,10 @@ internal sealed class SnapshotManagementForm : Form
                 getText("SnapshotManageErrorTitle"),
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
+        }
+        finally
+        {
+            UpdateButtons();
         }
     }
 
