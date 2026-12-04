@@ -74,7 +74,7 @@ internal sealed class SnapshotManagementForm : Form
         shortcutButton.Click += (_, _) => CreateSnapshotShortcut();
 
         Button cancelButton = new() { DialogResult = DialogResult.Cancel };
-        ConfigureIconButton(cancelButton, "exit.png", "exitb.png", getText("SnapshotManageCloseTooltip"));
+        ConfigureIconButton(cancelButton, "cancel.png", "cancelb.png", getText("SnapshotManageCloseTooltip"));
         cancelButton.AccessibleName = getText("SnapshotClose");
         cancelButton.Click += (_, _) => Close();
 
