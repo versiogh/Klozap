@@ -56,9 +56,10 @@ internal sealed class SnapshotManagementForm : Form
         deleteButton.Enabled = false;
         deleteButton.Click += (_, _) => DeleteSelectedSnapshot();
 
-        restoreButton.Text = getText("SnapshotManageRestore");
+        restoreButton.Text = getText("SnapshotManageValidate");
         restoreButton.AutoSize = true;
         restoreButton.Enabled = false;
+        restoreButton.Click += (_, _) => ValidateSelectedSnapshot();
 
         shortcutButton.Text = getText("SnapshotManageShortcut");
         shortcutButton.AutoSize = true;
@@ -73,7 +74,7 @@ internal sealed class SnapshotManagementForm : Form
         cancelButton.Click += (_, _) => Close();
 
         ToolTip toolTip = new() { ShowAlways = true };
-        toolTip.SetToolTip(restoreButton, getText("SnapshotManageRestoreUnavailable"));
+        toolTip.SetToolTip(restoreButton, getText("SnapshotManageValidateTooltip"));
         toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutUnavailable"));
 
         FlowLayoutPanel buttons = new()
@@ -211,8 +212,61 @@ internal sealed class SnapshotManagementForm : Form
     private void UpdateButtons()
     {
         deleteButton.Enabled = snapshotsList.SelectedItems.Count > 0;
-        restoreButton.Enabled = false;
+        restoreButton.Enabled = snapshotsList.SelectedItems.Count > 0;
         shortcutButton.Enabled = false;
+    }
+
+    private void ValidateSelectedSnapshot()
+    {
+        if (snapshotsList.SelectedItems.Count == 0)
+            return;
+
+        string path = snapshotsList.SelectedItems[0].Tag?.ToString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            SnapshotValidationResult result = SnapshotRestoreService.LoadAndValidate(path);
+            string message;
+
+            if (result.Warnings.Count == 0)
+            {
+                message = getText("SnapshotManageValidationSuccess");
+                MessageBox.Show(
+                    this,
+                    message,
+                    getText("SnapshotManageValidationTitle"),
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            message = string.Format(
+                getText("SnapshotManageValidationWarnings"),
+                string.Join(Environment.NewLine, result.Warnings.Select(warning => "• " + warning)));
+
+            MessageBox.Show(
+                this,
+                message,
+                getText("SnapshotManageValidationTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+        catch (Exception ex) when (
+            ex is ArgumentException ||
+            ex is IOException ||
+            ex is UnauthorizedAccessException ||
+            ex is InvalidDataException ||
+            ex is NotSupportedException)
+        {
+            MessageBox.Show(
+                this,
+                string.Format(getText("SnapshotManageValidationError"), ex.Message),
+                getText("SnapshotManageErrorTitle"),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
     }
 
     private void DeleteSelectedSnapshot()
