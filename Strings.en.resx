@@ -529,7 +529,7 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageRenameSourceError" xml:space="preserve">
     <value>The selected snapshot file was not found or is outside the snapshot folder.</value>
   </data>
-  <data name="SnapshotManageDelete"  <data name="SnapshotManageDelete" xml:space="preserve">
+  <data name="SnapshotManageDelete" xml:space="preserve">
     <value>Delete</value>
   </data>
   <data name="SnapshotManageRestore" xml:space="preserve">
