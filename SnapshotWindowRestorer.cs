@@ -57,6 +57,7 @@ internal static class SnapshotWindowRestorer
             return 0;
 
         HashSet<SnapshotEntry> restored = new();
+        HashSet<IntPtr> assignedHandles = new();
         DateTime deadline = DateTime.UtcNow.AddSeconds(10);
 
         while (DateTime.UtcNow < deadline && restored.Count < pending.Count)
@@ -91,12 +92,15 @@ internal static class SnapshotWindowRestorer
                 }
 
                 WindowInfo? match = currentWindows.FirstOrDefault(window =>
-                    !existingHandles.Contains(window.Handle) && MatchesEntry(window));
+                    !existingHandles.Contains(window.Handle) &&
+                    !assignedHandles.Contains(window.Handle) &&
+                    MatchesEntry(window));
 
                 if (match is null)
                     continue;
 
                 RestoreWindow(match.Handle, entry);
+                assignedHandles.Add(match.Handle);
                 restored.Add(entry);
             }
 
