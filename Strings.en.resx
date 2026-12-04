@@ -556,6 +556,12 @@ For processes that also have identified documents, you can back up those documen
   <data name="SnapshotManageDeleteConfirm" xml:space="preserve">
     <value>Permanently delete snapshot “{0}”?</value>
   </data>
+  <data name="SnapshotManageDeleteMultipleConfirm" xml:space="preserve">
+    <value>Permanently delete the {0} selected snapshots?</value>
+  </data>
+  <data name="SnapshotManageDeleteSourceMissing" xml:space="preserve">
+    <value>file not found</value>
+  </data>
   <data name="SnapshotManageDeleteError" xml:space="preserve">
     <value>Unable to delete the snapshot:\n\n{0}</value>
   </data>
