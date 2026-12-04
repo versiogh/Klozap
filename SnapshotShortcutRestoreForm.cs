@@ -15,15 +15,23 @@ internal sealed class SnapshotShortcutRestoreForm : Form
         this.settings = settings;
 
         Text = Program.AppName;
-        ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
-        ControlBox = false;
+        MaximizeBox = false;
+        MinimizeBox = false;
         ShowIcon = false;
-        Width = 1;
-        Height = 1;
-        Opacity = 0;
+        ClientSize = new Size(460, 100);
         TopMost = settings.AlwaysOnTop;
+
+        Label statusLabel = new()
+        {
+            Dock = DockStyle.Fill,
+            Text = AppStrings.Get("SnapshotShortcutStarting"),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Padding = new Padding(16)
+        };
+        Controls.Add(statusLabel);
+
         Shown += async (_, _) => await RestoreSnapshotAsync();
     }
 
