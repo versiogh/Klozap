@@ -13,6 +13,7 @@ internal sealed class ExclusionsForm : Form
     private readonly List<string> _titles;
     private readonly List<string> _processes;
     private readonly string _theme;
+    private readonly AppSettings _settings;
 
     private readonly DarkBorderTabControl _tabs = new();
     private readonly ListBox _titleList = CreateListBox();
@@ -20,12 +21,13 @@ internal sealed class ExclusionsForm : Form
     private readonly Button _editButton = new();
     private readonly Button _removeButton = new();
 
-    public ExclusionsForm(Exclusions exclusions, string theme)
+    public ExclusionsForm(Exclusions exclusions, string theme, AppSettings settings)
     {
         _exclusions = exclusions;
         _titles = new List<string>(exclusions.Titles);
         _processes = new List<string>(exclusions.Processes);
         _theme = theme;
+        _settings = settings;
         Tag = _theme;
 
         Text = AppStrings.Get("ExclusionsTitle");
@@ -36,6 +38,49 @@ internal sealed class ExclusionsForm : Form
         MinimumSize = new Size(460, 300);
         MinimizeBox = false;
         ShowInTaskbar = false;
+
+        if (_settings.ExclusionsWindowX.HasValue &&
+            _settings.ExclusionsWindowY.HasValue &&
+            _settings.ExclusionsWindowWidth.HasValue &&
+            _settings.ExclusionsWindowHeight.HasValue)
+        {
+            Rectangle savedBounds = new(
+                _settings.ExclusionsWindowX.Value,
+                _settings.ExclusionsWindowY.Value,
+                _settings.ExclusionsWindowWidth.Value,
+                _settings.ExclusionsWindowHeight.Value);
+
+            Screen? targetScreen = Screen.AllScreens.FirstOrDefault(screen =>
+                screen.WorkingArea.IntersectsWith(savedBounds));
+
+            if (targetScreen != null)
+            {
+                Rectangle area = targetScreen.WorkingArea;
+                int restoredWidth = Math.Clamp(savedBounds.Width, MinimumSize.Width, area.Width);
+                int restoredHeight = Math.Clamp(savedBounds.Height, MinimumSize.Height, area.Height);
+                int restoredX = Math.Clamp(savedBounds.X, area.Left, area.Right - restoredWidth);
+                int restoredY = Math.Clamp(savedBounds.Y, area.Top, area.Bottom - restoredHeight);
+
+                StartPosition = FormStartPosition.Manual;
+                Bounds = new Rectangle(restoredX, restoredY, restoredWidth, restoredHeight);
+            }
+        }
+
+        FormClosing += (_, e) =>
+        {
+            if (e.Cancel)
+                return;
+
+            Rectangle bounds = WindowState == FormWindowState.Normal
+                ? Bounds
+                : RestoreBounds;
+
+            _settings.ExclusionsWindowX = bounds.X;
+            _settings.ExclusionsWindowY = bounds.Y;
+            _settings.ExclusionsWindowWidth = bounds.Width;
+            _settings.ExclusionsWindowHeight = bounds.Height;
+            _settings.Save();
+        };
 
         _tabs.Dock = DockStyle.Fill;
 
