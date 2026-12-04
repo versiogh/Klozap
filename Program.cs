@@ -847,7 +847,7 @@ public sealed class MainForm : Form
 		{
 		    BeginInvoke(new Action(() =>
 		    {
-		        RunSnapshotSelection(settings);
+		        RunSnapshotSelection(settings, this);
 		        ClearButtonFocus();
 		    }));
 		};
@@ -1957,7 +1957,7 @@ public sealed class MainForm : Form
 	    return windows;
 	}
 	
-	internal static void RunSnapshotSelection(AppSettings settings)
+	internal static void RunSnapshotSelection(AppSettings settings, IWin32Window? owner = null)
 	{
 	    try
 	    {
@@ -1987,7 +1987,10 @@ public sealed class MainForm : Form
                 }));
 
 	        using SnapshotSelectionForm form = new(candidates, AppStrings.Get, settings);
-	        form.ShowDialog();
+            if (owner is null)
+                form.ShowDialog();
+            else
+                form.ShowDialog(owner);
 	    }
 	    catch (Exception ex)
 	    {
