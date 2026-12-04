@@ -60,6 +60,18 @@
   <data name="TooltipColumnPid" xml:space="preserve">
     <value>Afficher ou masquer la colonne PID</value>
   </data>
+  <data name="MenuColumns" xml:space="preserve">
+    <value>Colonnes…</value>
+  </data>
+  <data name="ColumnMemory" xml:space="preserve">
+    <value>Mémoire</value>
+  </data>
+  <data name="ColumnMemoryHeader" xml:space="preserve">
+    <value>Mémoire (Mo)</value>
+  </data>
+  <data name="TooltipColumnMemory" xml:space="preserve">
+    <value>Working Set : mémoire physique utilisée par le processus. La même valeur peut apparaître pour plusieurs fenêtres d'un même processus.</value>
+  </data>
   <data name="ColumnApp" xml:space="preserve">
     <value>Application(s)</value>
   </data>
