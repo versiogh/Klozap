@@ -2123,8 +2123,14 @@ public sealed class MainForm : Form
 	    if (answer != DialogResult.Yes)
 	        return;
 	
-	    foreach (WindowInfo window in windows)
-	        await CloseWindow(window);
+	    await ActivityIndicatorForm.RunAsync(
+	        null,
+	        AppStrings.Get("ActivityClosingWindows"),
+	        async () =>
+	        {
+	            foreach (WindowInfo window in windows)
+	                await CloseWindow(window);
+	        });
 	
 	    List<WindowInfo> remaining = new();
 	
@@ -2195,8 +2201,14 @@ public sealed class MainForm : Form
 	    if (answer != DialogResult.Yes)
 	        return;
 	
-	    foreach (WindowInfo window in windows)
-	        await CloseWindow(window);
+	    await ActivityIndicatorForm.RunAsync(
+	        null,
+	        AppStrings.Get("ActivityClosingWindows"),
+	        async () =>
+	        {
+	            foreach (WindowInfo window in windows)
+	                await CloseWindow(window);
+	        });
 	
 	    List<WindowInfo> remaining =
 	        EnumerateEligibleWindows(new Exclusions())
@@ -2554,8 +2566,14 @@ public sealed class MainForm : Form
 
         try
         {
-            foreach (WindowInfo window in windows)
-                await CloseWindow(window);
+            await ActivityIndicatorForm.RunAsync(
+                this,
+                AppStrings.Get("ActivityClosingWindows"),
+                async () =>
+                {
+                    foreach (WindowInfo window in windows)
+                        await CloseWindow(window);
+                });
         }
         finally
         {
