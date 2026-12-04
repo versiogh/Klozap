@@ -70,7 +70,7 @@
     <value>Mémoire (Mo)</value>
   </data>
   <data name="TooltipColumnMemory" xml:space="preserve">
-    <value>Working Set : mémoire physique utilisée par le processus. La même valeur peut apparaître pour plusieurs fenêtres d'un même processus.</value>
+    <value>Working Set : mémoire physique utilisée. La valeur est affichée une seule fois sur la ligne du groupe ; si plusieurs processus distincts portent le même nom, leurs Working Sets sont additionnés. Les lignes des fenêtres restent vides.</value>
   </data>
   <data name="ColumnApp" xml:space="preserve">
     <value>Application(s)</value>
