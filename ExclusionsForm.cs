@@ -166,7 +166,7 @@ internal sealed class ExclusionsForm : Form
         ApplyTheme();
     }
     
-        private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip)
+    private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip)
     {
         bool darkTheme = _theme is AppTheme.Dark or AppTheme.Dracula;
         string resourceName = $"CloseAllApps.{(darkTheme ? darkIcon : lightIcon)}";
