@@ -1,5 +1,6 @@
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -19,6 +20,8 @@ internal sealed class AppSettings
     public string Language { get; set; } = "fr";
     
     public string Theme { get; set; } = "Light";
+
+    public Dictionary<string, string> CustomWindowNames { get; set; } = new();
     
     public bool AlwaysOnTop { get; set; } = false;
 
