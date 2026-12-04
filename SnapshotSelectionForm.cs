@@ -107,6 +107,12 @@ internal sealed class SnapshotSelectionForm : Form
         {
             List<SnapshotCandidate> group = candidates
                 .Where(candidate => candidate.Kind == kind)
+                .OrderBy(
+                    candidate => candidate.Kind == SnapshotCandidateKind.Document
+                        ? candidate.ItemName
+                        : candidate.WindowTitle,
+                    StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(candidate => candidate.ProcessName, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
             if (group.Count == 0)
