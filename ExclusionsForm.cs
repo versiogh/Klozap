@@ -20,6 +20,7 @@ internal sealed class ExclusionsForm : Form
     private readonly ListBox _processList = CreateListBox();
     private readonly Button _editButton = new();
     private readonly Button _removeButton = new();
+    private readonly ToolTip _buttonToolTip = new() { ShowAlways = true };
 
     public ExclusionsForm(Exclusions exclusions, string theme, AppSettings settings)
     {
@@ -106,33 +107,26 @@ internal sealed class ExclusionsForm : Form
         _titleList.DoubleClick += (_, _) => EditSelected();
         _processList.DoubleClick += (_, _) => EditSelected();
 
-        Button addButton = new()
-        {
-            Text = AppStrings.Get("ButtonAdd"),
-            AutoSize = true
-        };
+        Button addButton = new();
+        ConfigureIconButton(addButton, "plus.png", "plusb.png", AppStrings.Get("ExclusionsAddTooltip"));
+        addButton.AccessibleName = AppStrings.Get("ButtonAdd");
         addButton.Click += (_, _) => AddNew();
 
-        _editButton.Text = AppStrings.Get("ButtonEdit");
-        _editButton.AutoSize = true;
+        ConfigureIconButton(_editButton, "edit.png", "editb.png", AppStrings.Get("ExclusionsEditTooltip"));
+        _editButton.AccessibleName = AppStrings.Get("ButtonEdit");
         _editButton.Click += (_, _) => EditSelected();
 
-        _removeButton.Text = AppStrings.Get("ButtonRemove");
-        _removeButton.AutoSize = true;
+        ConfigureIconButton(_removeButton, "minus.png", "minusb.png", AppStrings.Get("ExclusionsRemoveTooltip"));
+        _removeButton.AccessibleName = AppStrings.Get("ButtonRemove");
         _removeButton.Click += (_, _) => RemoveSelected();
 
-        Button cancelButton = new()
-        {
-            Text = AppStrings.Get("ButtonCancel"),
-            AutoSize = true,
-            DialogResult = DialogResult.Cancel
-        };
+        Button cancelButton = new() { DialogResult = DialogResult.Cancel };
+        ConfigureIconButton(cancelButton, "cancel.png", "cancelb.png", AppStrings.Get("ExclusionsCancelTooltip"));
+        cancelButton.AccessibleName = AppStrings.Get("ButtonCancel");
 
-        Button okButton = new()
-        {
-            Text = AppStrings.Get("ButtonOK"),
-            AutoSize = true
-        };
+        Button okButton = new();
+        ConfigureIconButton(okButton, "check.png", "checkb.png", AppStrings.Get("ExclusionsOkTooltip"));
+        okButton.AccessibleName = AppStrings.Get("ButtonOK");
         okButton.Click += (_, _) =>
         {
             _exclusions.SetRules(_titles, _processes);
@@ -140,26 +134,12 @@ internal sealed class ExclusionsForm : Form
             Close();
         };
         
-	if (_theme is AppTheme.Dark or AppTheme.Dracula)
-	{
-	    Color borderColor = _theme == AppTheme.Dracula
-	        ? AppTheme.DraculaBorderColor
-	        : AppTheme.DarkBorderColor;
-
-	    foreach (Button button in new[]
-	    {
-	        addButton,
-	        _editButton,
-	        _removeButton,
-	        okButton,
-	        cancelButton
-	    })
-	    {
-	        button.FlatStyle = FlatStyle.Flat;
-	        button.FlatAppearance.BorderColor = borderColor;
-	        button.FlatAppearance.BorderSize = 1;
-	    }
-	}
+	FormClosed += (_, _) =>
+        {
+            foreach (Button button in new[] { addButton, _editButton, _removeButton, okButton, cancelButton })
+                button.Image?.Dispose();
+            _buttonToolTip.Dispose();
+        };
 
         FlowLayoutPanel actions = new()
         {
@@ -186,7 +166,41 @@ internal sealed class ExclusionsForm : Form
         ApplyTheme();
     }
     
-    private void ApplyTheme()
+        private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip)
+    {
+        bool darkTheme = _theme is AppTheme.Dark or AppTheme.Dracula;
+        string resourceName = $"CloseAllApps.{(darkTheme ? darkIcon : lightIcon)}";
+
+        using Stream? stream = typeof(ExclusionsForm).Assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+            throw new InvalidOperationException($"Missing icon resource: {resourceName}");
+
+        using Image source = Image.FromStream(stream);
+        Bitmap icon = new(20, 20);
+        using (Graphics graphics = Graphics.FromImage(icon))
+        {
+            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+            graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            graphics.Clear(Color.Transparent);
+            graphics.DrawImage(source, new Rectangle(0, 0, 20, 20));
+        }
+
+        button.Text = string.Empty;
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0;
+        button.Image = icon;
+        button.ImageAlign = ContentAlignment.MiddleCenter;
+        button.TextImageRelation = TextImageRelation.Overlay;
+        button.AutoSize = false;
+        button.Size = new Size(36, 32);
+        button.Margin = new Padding(3);
+        button.Padding = new Padding(3);
+        button.AccessibleName = tooltip;
+        _buttonToolTip.SetToolTip(button, tooltip);
+    }
+
+private void ApplyTheme()
 	{
 	    switch (_theme)
 	    {
