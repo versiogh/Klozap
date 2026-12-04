@@ -537,6 +537,21 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageShortcut" xml:space="preserve">
     <value>Créer un raccourci sur le Bureau</value>
   </data>
+  <data name="SnapshotManageShortcutTooltip" xml:space="preserve">
+    <value>Crée un raccourci qui lance la restauration de ce snapshot.</value>
+  </data>
+  <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
+    <value>Enregistrer le raccourci de restauration</value>
+  </data>
+  <data name="SnapshotShortcutDescription" xml:space="preserve">
+    <value>Restaurer le snapshot « {0} » avec Klozap</value>
+  </data>
+  <data name="SnapshotShortcutFileMissing" xml:space="preserve">
+    <value>Le fichier snapshot est introuvable :\n\n{0}</value>
+  </data>
+  <data name="SnapshotShortcutPathMissing" xml:space="preserve">
+    <value>Le raccourci ne contient pas le chemin du snapshot à restaurer.</value>
+  </data>
   <data name="SnapshotManageEmpty" xml:space="preserve">
     <value>Aucun snapshot enregistré.</value>
   </data>
