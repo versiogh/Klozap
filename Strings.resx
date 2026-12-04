@@ -531,6 +531,30 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
   <data name="SnapshotManageColumnSize" xml:space="preserve">
     <value>Taille</value>
   </data>
+  <data name="ExclusionsAddTooltip" xml:space="preserve">
+    <value>Ajouter une exclusion</value>
+  </data>
+  <data name="ExclusionsEditTooltip" xml:space="preserve">
+    <value>Modifier l’exclusion sélectionnée</value>
+  </data>
+  <data name="ExclusionsRemoveTooltip" xml:space="preserve">
+    <value>Retirer l’exclusion sélectionnée</value>
+  </data>
+  <data name="ExclusionsCancelTooltip" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ExclusionsOkTooltip" xml:space="preserve">
+    <value>Enregistrer les exclusions</value>
+  </data>
+  <data name="SnapshotManageEditTooltip" xml:space="preserve">
+    <value>Éditer le snapshot sélectionné</value>
+  </data>
+  <data name="SnapshotManageDeleteTooltip" xml:space="preserve">
+    <value>Supprimer le snapshot sélectionné</value>
+  </data>
+  <data name="SnapshotManageCloseTooltip" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
   <data name="SnapshotManageEdit" xml:space="preserve">
     <value>Éditer</value>
   </data>
@@ -550,7 +574,7 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
     <value>Créer un raccourci sur le Bureau</value>
   </data>
   <data name="SnapshotManageShortcutTooltip" xml:space="preserve">
-    <value>Crée un raccourci qui lance la restauration de ce snapshot.</value>
+    <value>Créer un raccourci</value>
   </data>
   <data name="SnapshotShortcutSaveTitle" xml:space="preserve">
     <value>Enregistrer le raccourci de restauration</value>
