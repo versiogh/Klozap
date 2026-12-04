@@ -18,7 +18,7 @@ internal sealed class ActivityIndicatorForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         ControlBox = false;
         ShowInTaskbar = false;
-        StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
+        StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.Manual;
         TopMost = owner?.TopMost ?? true;
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(360, 92);
@@ -47,6 +47,20 @@ internal sealed class ActivityIndicatorForm : Form
         Controls.Add(messageLabel);
     }
 
+    private static Point GetCenteredLocation(Form owner, Size indicatorSize)
+    {
+        Rectangle ownerBounds = owner.Bounds;
+        Rectangle workingArea = Screen.FromControl(owner).WorkingArea;
+
+        int x = ownerBounds.Left + (ownerBounds.Width - indicatorSize.Width) / 2;
+        int y = ownerBounds.Top + (ownerBounds.Height - indicatorSize.Height) / 2;
+
+        x = Math.Clamp(x, workingArea.Left, Math.Max(workingArea.Left, workingArea.Right - indicatorSize.Width));
+        y = Math.Clamp(y, workingArea.Top, Math.Max(workingArea.Top, workingArea.Bottom - indicatorSize.Height));
+
+        return new Point(x, y);
+    }
+
     internal static async Task RunAsync(Form? owner, string message, Func<Task> operation)
     {
         ArgumentNullException.ThrowIfNull(operation);
@@ -66,7 +80,10 @@ internal sealed class ActivityIndicatorForm : Form
         Stopwatch stopwatch = Stopwatch.StartNew();
 
         if (owner is not null)
+        {
             owner.Enabled = false;
+            indicator.Location = GetCenteredLocation(owner, indicator.Size);
+        }
 
         try
         {
