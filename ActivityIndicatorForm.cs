@@ -78,24 +78,27 @@ internal sealed class ActivityIndicatorForm : Form
             // Laisse WinForms afficher la fenêtre et lancer l'animation avant le travail.
             await Task.Yield();
 
-            T result = await operation();
-
+            return await operation();
+        }
+        finally
+        {
             int remaining = MinimumDisplayMilliseconds - (int)stopwatch.ElapsedMilliseconds;
             if (remaining > 0)
                 await Task.Delay(remaining);
 
-            return result;
-        }
-        finally
-        {
-            if (!indicator.IsDisposed)
-                indicator.Close();
-
-            if (owner is not null && !owner.IsDisposed)
+            try
             {
-                owner.Enabled = ownerWasEnabled;
-                if (ownerWasEnabled)
-                    owner.Activate();
+                if (!indicator.IsDisposed)
+                    indicator.Close();
+            }
+            finally
+            {
+                if (owner is not null && !owner.IsDisposed)
+                {
+                    owner.Enabled = ownerWasEnabled;
+                    if (ownerWasEnabled)
+                        owner.Activate();
+                }
             }
         }
     }
