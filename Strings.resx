@@ -648,4 +648,7 @@ Détails :
   <data name="ActivityRestoringSnapshot" xml:space="preserve">
     <value>Restauration du snapshot en cours…</value>
   </data>
+  <data name="AboutGitHub" xml:space="preserve">
+    <value>Projet GitHub de Klozap</value>
+  </data>
 </root>
