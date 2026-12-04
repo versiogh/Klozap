@@ -548,10 +548,10 @@ For processes that also have identified documents, you can back up those documen
     <value>Save exclusions</value>
   </data>
   <data name="SnapshotManageEditTooltip" xml:space="preserve">
-    <value>Edit selected snapshot</value>
+    <value>Edit</value>
   </data>
   <data name="SnapshotManageDeleteTooltip" xml:space="preserve">
-    <value>Delete selected snapshot</value>
+    <value>Delete</value>
   </data>
   <data name="SnapshotManageCloseTooltip" xml:space="preserve">
     <value>Close</value>
@@ -644,7 +644,7 @@ For processes that also have identified documents, you can back up those documen
     <value>Unable to validate this snapshot:\n\n{0}</value>
   </data>
   <data name="SnapshotManageRestoreTooltip" xml:space="preserve">
-    <value>Validates the snapshot, then attempts to reopen each identified document and relaunch applications.</value>
+    <value>Restore</value>
   </data>
   <data name="SnapshotRestoreConfirmTitle" xml:space="preserve">
     <value>Confirm restoration</value>
