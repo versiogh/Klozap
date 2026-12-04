@@ -56,10 +56,10 @@ internal sealed class SnapshotManagementForm : Form
         deleteButton.Enabled = false;
         deleteButton.Click += (_, _) => DeleteSelectedSnapshot();
 
-        restoreButton.Text = getText("SnapshotManageValidate");
+        restoreButton.Text = getText("SnapshotManageRestore");
         restoreButton.AutoSize = true;
         restoreButton.Enabled = false;
-        restoreButton.Click += (_, _) => ValidateSelectedSnapshot();
+        restoreButton.Click += (_, _) => RestoreSelectedSnapshot();
 
         shortcutButton.Text = getText("SnapshotManageShortcut");
         shortcutButton.AutoSize = true;
@@ -74,7 +74,7 @@ internal sealed class SnapshotManagementForm : Form
         cancelButton.Click += (_, _) => Close();
 
         ToolTip toolTip = new() { ShowAlways = true };
-        toolTip.SetToolTip(restoreButton, getText("SnapshotManageValidateTooltip"));
+        toolTip.SetToolTip(restoreButton, getText("SnapshotManageRestoreTooltip"));
         toolTip.SetToolTip(shortcutButton, getText("SnapshotManageShortcutUnavailable"));
 
         FlowLayoutPanel buttons = new()
@@ -216,7 +216,7 @@ internal sealed class SnapshotManagementForm : Form
         shortcutButton.Enabled = false;
     }
 
-    private void ValidateSelectedSnapshot()
+    private void RestoreSelectedSnapshot()
     {
         if (snapshotsList.SelectedItems.Count == 0)
             return;
@@ -227,38 +227,57 @@ internal sealed class SnapshotManagementForm : Form
 
         try
         {
-            SnapshotValidationResult result = SnapshotRestoreService.LoadAndValidate(path);
-            string message;
+            SnapshotValidationResult validation = SnapshotRestoreService.LoadAndValidate(path);
+            string confirmation = getText("SnapshotRestoreConfirmMessage");
 
-            if (result.Warnings.Count == 0)
+            if (validation.Warnings.Count > 0)
             {
-                message = getText("SnapshotManageValidationSuccess");
-                MessageBox.Show(
-                    this,
-                    message,
-                    getText("SnapshotManageValidationTitle"),
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-                return;
+                confirmation += Environment.NewLine + Environment.NewLine +
+                    string.Join(Environment.NewLine, validation.Warnings.Select(warning => "• " + warning));
             }
 
-            message = string.Format(
-                getText("SnapshotManageValidationWarnings"),
-                string.Join(Environment.NewLine, result.Warnings.Select(warning => "• " + warning)));
+            DialogResult answer = MessageBox.Show(
+                this,
+                confirmation,
+                getText("SnapshotRestoreConfirmTitle"),
+                MessageBoxButtons.YesNo,
+                validation.Warnings.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+                return;
+
+            SnapshotRestoreExecutionResult result = SnapshotRestoreService.StartEntries(validation.Snapshot);
+            List<string> details = result.Items.Select(item => item.Started
+                ? string.Format(getText("SnapshotRestoreItemSuccess"), item.Description)
+                : string.Format(getText("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
+                .ToList();
+
+            string summary = string.Format(
+                getText("SnapshotRestoreResultSummary"),
+                result.StartedCount,
+                result.FailedCount);
+
+            string message = result.Items.Count == 0
+                ? getText("SnapshotRestoreNoActions")
+                : string.Format(
+                    getText("SnapshotRestoreResultDetails"),
+                    summary,
+                    string.Join(Environment.NewLine, details));
 
             MessageBox.Show(
                 this,
                 message,
-                getText("SnapshotManageValidationTitle"),
+                getText("SnapshotRestoreResultTitle"),
                 MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+                result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
         catch (Exception ex) when (
             ex is ArgumentException ||
             ex is IOException ||
             ex is UnauthorizedAccessException ||
             ex is InvalidDataException ||
-            ex is NotSupportedException)
+            ex is NotSupportedException ||
+            ex is System.Text.Json.JsonException)
         {
             MessageBox.Show(
                 this,
