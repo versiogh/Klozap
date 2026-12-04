@@ -547,10 +547,10 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
     <value>Enregistrer les exclusions</value>
   </data>
   <data name="SnapshotManageEditTooltip" xml:space="preserve">
-    <value>Éditer le snapshot sélectionné</value>
+    <value>Éditer</value>
   </data>
   <data name="SnapshotManageDeleteTooltip" xml:space="preserve">
-    <value>Supprimer le snapshot sélectionné</value>
+    <value>Supprimer</value>
   </data>
   <data name="SnapshotManageCloseTooltip" xml:space="preserve">
     <value>Fermer</value>
@@ -643,7 +643,7 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
     <value>Impossible de valider ce snapshot :\n\n{0}</value>
   </data>
   <data name="SnapshotManageRestoreTooltip" xml:space="preserve">
-    <value>Valide le snapshot, puis tente de rouvrir chaque document identifié et de relancer les applications.</value>
+    <value>Restaurer</value>
   </data>
   <data name="SnapshotRestoreConfirmTitle" xml:space="preserve">
     <value>Confirmer la restauration</value>
