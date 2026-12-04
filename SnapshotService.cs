@@ -59,7 +59,7 @@ internal static class SnapshotService
             return getText("SnapshotNameTooLong");
 
         char[] invalidCharacters = Path.GetInvalidFileNameChars()
-            .Concat(new[] { '<', '>', ':', '"', '/', '\\\\', '|', '?', '*' })
+            .Concat(new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
             .Distinct()
             .ToArray();
 
@@ -74,7 +74,7 @@ internal static class SnapshotService
             (deviceName.Length == 4 &&
              (deviceName.StartsWith("COM", StringComparison.Ordinal) ||
               deviceName.StartsWith("LPT", StringComparison.Ordinal)) &&
-             deviceName[3] is >= '1' and <= '9')
+             deviceName[3] is >= '1' and <= '9'))
             return getText("SnapshotNameReserved");
 
         return null;
