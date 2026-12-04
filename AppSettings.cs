@@ -30,6 +30,14 @@ internal sealed class AppSettings
 
     public int? WindowHeight { get; set; }
 
+    public int? ExclusionsWindowX { get; set; }
+
+    public int? ExclusionsWindowY { get; set; }
+
+    public int? ExclusionsWindowWidth { get; set; }
+
+    public int? ExclusionsWindowHeight { get; set; }
+
     public int? SnapshotWindowX { get; set; }
 
     public int? SnapshotWindowY { get; set; }
