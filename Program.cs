@@ -132,11 +132,8 @@ public sealed class MainForm : Form
 {
     private readonly DataGridView grid = new();
     private readonly Button refreshButton = new();
-    private readonly CheckBox processColumnCheckBox = new();
-    private readonly ToolTip processColumnToolTip = new();
     private readonly ToolTip customWindowNameToolTip = new() { ShowAlways = true };
-    private readonly CheckBox pidColumnCheckBox = new();
-    private readonly ToolTip pidColumnToolTip = new();
+    private readonly System.Windows.Forms.Timer memoryRefreshTimer = new() { Interval = 2000 };
     private readonly Button selectButton = new();
     private readonly Button deselectButton = new();
     private readonly Button invertSelectionButton = new();
@@ -449,7 +446,7 @@ public sealed class MainForm : Form
    	    HeaderText = AppStrings.Get("ColumnProcessHeader"),
    	    ReadOnly = true,
    	    Width = 150,
-   	    Visible = false,
+   	    Visible = settings.ShowProcessColumn,
    	    SortMode = DataGridViewColumnSortMode.NotSortable
    	});
    	
@@ -462,10 +459,22 @@ public sealed class MainForm : Form
    	    Width = TextRenderer.MeasureText(
    	        int.MaxValue.ToString(),
    	        grid.Font).Width + 12,
-   	        Visible = false,
+   	        Visible = settings.ShowPidColumn,
    	    SortMode = DataGridViewColumnSortMode.NotSortable
    	});
-   	
+
+    // Colonne de mémoire physique (Working Set), en Mo.
+    grid.Columns.Add(new DataGridViewTextBoxColumn
+    {
+        Name = "Memory",
+        HeaderText = AppStrings.Get("ColumnMemoryHeader"),
+        ReadOnly = true,
+        Width = 105,
+        Visible = settings.ShowMemoryColumn,
+        ToolTipText = AppStrings.Get("TooltipColumnMemory"),
+        SortMode = DataGridViewColumnSortMode.NotSortable
+    });
+    
    	grid.EnableHeadersVisualStyles = false;
    	grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(225, 225, 225);
    	grid.ColumnHeadersDefaultCellStyle.ForeColor = SystemColors.ControlText;
@@ -644,6 +653,63 @@ public sealed class MainForm : Form
 		
 		settingsContextMenu.Items.Add(themeMenu);
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
+
+        // Colonnes visibles dans la liste principale.
+        var columnsMenu = new ToolStripMenuItem(AppStrings.Get("MenuColumns"));
+        var processColumnItem = new ToolStripMenuItem(AppStrings.Get("ColumnProcess"))
+        {
+            CheckOnClick = true,
+            ToolTipText = AppStrings.Get("TooltipColumnProcess")
+        };
+        var pidColumnItem = new ToolStripMenuItem(AppStrings.Get("ColumnPid"))
+        {
+            CheckOnClick = true,
+            ToolTipText = AppStrings.Get("TooltipColumnPid")
+        };
+        var memoryColumnItem = new ToolStripMenuItem(AppStrings.Get("ColumnMemory"))
+        {
+            CheckOnClick = true,
+            ToolTipText = AppStrings.Get("TooltipColumnMemory")
+        };
+
+        bool synchronizingColumnMenu = false;
+        processColumnItem.CheckedChanged += (_, _) =>
+        {
+            if (synchronizingColumnMenu) return;
+            settings.ShowProcessColumn = processColumnItem.Checked;
+            grid.Columns["Process"].Visible = settings.ShowProcessColumn;
+            settings.Save();
+        };
+        pidColumnItem.CheckedChanged += (_, _) =>
+        {
+            if (synchronizingColumnMenu) return;
+            settings.ShowPidColumn = pidColumnItem.Checked;
+            grid.Columns["PID"].Visible = settings.ShowPidColumn;
+            settings.Save();
+        };
+        memoryColumnItem.CheckedChanged += (_, _) =>
+        {
+            if (synchronizingColumnMenu) return;
+            settings.ShowMemoryColumn = memoryColumnItem.Checked;
+            grid.Columns["Memory"].Visible = settings.ShowMemoryColumn;
+            settings.Save();
+            if (settings.ShowMemoryColumn)
+                RefreshMemoryValues();
+        };
+
+        columnsMenu.DropDownItems.Add(processColumnItem);
+        columnsMenu.DropDownItems.Add(pidColumnItem);
+        columnsMenu.DropDownItems.Add(memoryColumnItem);
+        columnsMenu.DropDownOpening += (_, _) =>
+        {
+            synchronizingColumnMenu = true;
+            processColumnItem.Checked = settings.ShowProcessColumn;
+            pidColumnItem.Checked = settings.ShowPidColumn;
+            memoryColumnItem.Checked = settings.ShowMemoryColumn;
+            synchronizingColumnMenu = false;
+        };
+        settingsContextMenu.Items.Add(columnsMenu);
+        settingsContextMenu.Items.Add(new ToolStripSeparator());
 		
 		// Raccourci de fermeture rapide
 		var quickCloseShortcutItem = new ToolStripMenuItem(
@@ -691,50 +757,7 @@ public sealed class MainForm : Form
 		};
 
 	    
-	    processColumnCheckBox.AutoSize = true;
-	    processColumnCheckBox.Text = AppStrings.Get("ColumnProcess");
-	    processColumnCheckBox.Margin = new Padding(3, 0, 3, 0);
-	    processColumnToolTip.SetToolTip(
-	        processColumnCheckBox,
-	        AppStrings.Get("TooltipColumnProcess"));
-
-	    processColumnCheckBox.CheckedChanged += (_, _) =>
-	    {
-	    grid.Columns["Process"].Visible = processColumnCheckBox.Checked;
-	    };
-	    
-	    pidColumnCheckBox.AutoSize = true;
-	    pidColumnCheckBox.Text = AppStrings.Get("ColumnPid");
-	    pidColumnCheckBox.Margin = new Padding(3, 0, 3, 0);
-
-	    pidColumnToolTip.SetToolTip(
-	        pidColumnCheckBox,
-	        AppStrings.Get("TooltipColumnPid"));
-
-	    pidColumnCheckBox.CheckedChanged += (_, _) =>
-	    {
-	        grid.Columns["PID"].Visible = pidColumnCheckBox.Checked;
-	    };
-	    
-	    var columnOptions = new FlowLayoutPanel
-		{
-		    AutoSize = true,
-		    FlowDirection = FlowDirection.TopDown,
-		    WrapContents = false,
-		    Margin = new Padding(3, 3, 6, 3),
-		    Padding = Padding.Empty
-		};
-		
-		processColumnCheckBox.Font = new Font(
-		    processColumnCheckBox.Font.FontFamily,
-		    8.5f);
-		
-		pidColumnCheckBox.Font = new Font(
-		    pidColumnCheckBox.Font.FontFamily,
-		    8.5f);
-		
-		columnOptions.Controls.Add(processColumnCheckBox);
-		columnOptions.Controls.Add(pidColumnCheckBox);	
+	
 	    	
 	    refreshButton.Click += (_, _) => { RefreshApps(); ClearButtonFocus(); };
 	    selectButton.Click += (_, _) => { SelectAll(true); ClearButtonFocus(); };
@@ -752,7 +775,6 @@ public sealed class MainForm : Form
 		    Padding = new Padding(6)
 		};
 		
-		toolbar.Controls.Add(columnOptions);
 		toolbar.Controls.Add(refreshButton);
 		toolbar.Controls.Add(selectButton);
 		toolbar.Controls.Add(deselectButton);
@@ -930,6 +952,10 @@ public sealed class MainForm : Form
 	    ApplyTheme();
 	    ApplyFontSize(settings.FontSize);
 	    RefreshApps();
+
+        memoryRefreshTimer.Tick += (_, _) => RefreshMemoryValues();
+        memoryRefreshTimer.Start();
+        FormClosed += (_, _) => memoryRefreshTimer.Stop();
 
 	    Shown += (_, _) =>
 	    {
@@ -2463,6 +2489,7 @@ private async Task BringWindowToFront(WindowInfo window)
             GetProcessIcon(windows[0].ExecutablePath),
             $"{group.Key} ({windows.Count})",
             "",
+            "",
             "");
 
             DataGridViewRow groupRow = grid.Rows[groupIndex];
@@ -2499,7 +2526,8 @@ private async Task BringWindowToFront(WindowInfo window)
                         ? customName
                         : window.Title),
 		        window.ProcessName + ".exe",
-		        window.ProcessId);
+		        window.ProcessId,
+                "");
 		
 		    grid.Rows[index].Tag = window;
 		    if (settings.Theme == AppTheme.Dark)
@@ -2520,6 +2548,9 @@ private async Task BringWindowToFront(WindowInfo window)
 		}
 	}
         
+    if (settings.ShowMemoryColumn)
+        RefreshMemoryValues();
+
 	infoLabel.Text = string.Format(
 	    AppStrings.Get("InfoWindowCount"),
 	    count,
@@ -2530,6 +2561,45 @@ private async Task BringWindowToFront(WindowInfo window)
 	}
 	
 	
+    private void RefreshMemoryValues()
+    {
+        if (!grid.Columns.Contains("Memory") || !grid.Columns["Memory"].Visible)
+            return;
+
+        // Chaque processus n'est interrogé qu'une fois par cycle, même s'il
+        // possède plusieurs fenêtres affichées dans la grille.
+        var memoryByProcess = new Dictionary<int, string>();
+
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.Tag is not WindowInfo window)
+                continue;
+
+            if (!memoryByProcess.TryGetValue(window.ProcessId, out string? memory))
+            {
+                memory = "—";
+                try
+                {
+                    using Process process = Process.GetProcessById(window.ProcessId);
+                    if (!process.HasExited)
+                    {
+                        double megabytes = process.WorkingSet64 / (1024d * 1024d);
+                        memory = megabytes.ToString("N1", CultureInfo.CurrentCulture);
+                    }
+                }
+                catch
+                {
+                    // Le processus a pu se terminer ou devenir inaccessible.
+                }
+
+                memoryByProcess[window.ProcessId] = memory;
+            }
+
+            if (!Equals(row.Cells["Memory"].Value, memory))
+                row.Cells["Memory"].Value = memory;
+        }
+    }
+
 	private int _lastAutoSizeRowCount = -1;
 
 	private void AdjustWindowHeight(bool force = false)
