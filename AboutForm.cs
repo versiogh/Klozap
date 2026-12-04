@@ -1,5 +1,6 @@
 
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -12,7 +13,7 @@ internal sealed class AboutForm : Form
     public AboutForm()
     {
         Text = string.Format(AppStrings.Get("AboutTitle"), Program.AppName);
-        ClientSize = new Size(400, 310);
+        ClientSize = new Size(400, 330);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -85,19 +86,36 @@ internal sealed class AboutForm : Form
                 MessageBoxIcon.Information);
         };
 
+        var github = new LinkLabel
+        {
+            Text = AppStrings.Get("AboutGitHub"),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Size = new Size(360, 24),
+            Location = new Point(20, 214),
+            LinkBehavior = LinkBehavior.HoverUnderline
+        };
+
+        github.LinkClicked += (_, _) =>
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/versiogh/Klozap")
+            {
+                UseShellExecute = true
+            });
+        };
+
         var signature = new Label
         {
             Text = "woam @2026",
             TextAlign = ContentAlignment.MiddleCenter,
             Size = new Size(360, 22),
-            Location = new Point(20, 218)
+            Location = new Point(20, 242)
         };
 
         var closeButton = new Button
         {
             Text = AppStrings.Get("ButtonClose"),
             Size = new Size(90, 30),
-            Location = new Point(155, 258),
+            Location = new Point(155, 282),
             DialogResult = DialogResult.OK
         };
 
@@ -109,6 +127,7 @@ internal sealed class AboutForm : Form
             description,
             buildDate,
             license,
+            github,
             signature,
             closeButton
         });
