@@ -60,61 +60,16 @@ internal sealed class SnapshotShortcutRestoreForm : Form
             }
 
             SnapshotValidationResult validation = SnapshotRestoreService.LoadAndValidate(snapshotPath);
-            string confirmation = AppStrings.Get("SnapshotRestoreConfirmMessage");
 
-            if (validation.Warnings.Count > 0)
-            {
-                confirmation += Environment.NewLine + Environment.NewLine +
-                    string.Join(Environment.NewLine, validation.Warnings.Select(warning => "• " + warning));
-            }
-
-            DialogResult answer = MessageBox.Show(
-                this,
-                confirmation,
-                AppStrings.Get("SnapshotRestoreConfirmTitle"),
-                MessageBoxButtons.YesNo,
-                validation.Warnings.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
-
-            if (answer != DialogResult.Yes)
-                return;
-
-            SnapshotRestoreExecutionResult result = await ActivityIndicatorForm.RunAsync(
+            await ActivityIndicatorForm.RunAsync(
                 this,
                 AppStrings.Get("ActivityRestoringSnapshot"),
                 async () =>
                 {
                     HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
-                    SnapshotRestoreExecutionResult execution = SnapshotRestoreService.StartEntries(validation.Snapshot);
+                    SnapshotRestoreService.StartEntries(validation.Snapshot);
                     await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
-                    return execution;
                 });
-
-            List<string> details = result.Items.Select(item => item.Ignored
-                ? string.Format(AppStrings.Get("SnapshotRestoreItemIgnored"), item.Description)
-                : item.Started
-                    ? string.Format(AppStrings.Get("SnapshotRestoreItemSuccess"), item.Description)
-                    : string.Format(AppStrings.Get("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
-                .ToList();
-
-            string summary = string.Format(
-                AppStrings.Get("SnapshotRestoreResultSummary"),
-                result.StartedCount,
-                result.FailedCount,
-                result.IgnoredCount);
-
-            string message = result.Items.Count == 0
-                ? AppStrings.Get("SnapshotRestoreNoActions")
-                : string.Format(
-                    AppStrings.Get("SnapshotRestoreResultDetails"),
-                    summary,
-                    string.Join(Environment.NewLine, details));
-
-            MessageBox.Show(
-                this,
-                message,
-                AppStrings.Get("SnapshotRestoreResultTitle"),
-                MessageBoxButtons.OK,
-                result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
