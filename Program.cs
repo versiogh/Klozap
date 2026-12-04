@@ -889,7 +889,7 @@ public sealed class MainForm : Form
 		var snapshotMenuItem = new ToolStripMenuItem(
 		    AppStrings.Get("MenuSnapshot"))
 		{
-		    Font = new Font(SystemFonts.MenuFont, FontStyle.Bold)
+		    Font = new Font(SystemFonts.MenuFont ?? SystemFonts.DefaultFont, FontStyle.Bold)
 		};
 
 		snapshotMenuItem.Click += (_, _) =>
@@ -1488,6 +1488,7 @@ public sealed class MainForm : Form
             MinimizeBox = false,
             MaximizeBox = false,
             ShowInTaskbar = false,
+            TopMost = this.TopMost,
             AutoScaleMode = AutoScaleMode.Dpi,
             ClientSize = new Size(440, 150),
             BackColor = BackColor,
