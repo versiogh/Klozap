@@ -247,9 +247,16 @@ internal sealed class SnapshotManagementForm : Form
                 return;
 
             restoreButton.Enabled = false;
-            HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
-            SnapshotRestoreExecutionResult result = SnapshotRestoreService.StartEntries(validation.Snapshot);
-            await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
+            SnapshotRestoreExecutionResult result = await ActivityIndicatorForm.RunAsync(
+                this,
+                getText("ActivityRestoringSnapshot"),
+                async () =>
+                {
+                    HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
+                    SnapshotRestoreExecutionResult execution = SnapshotRestoreService.StartEntries(validation.Snapshot);
+                    await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
+                    return execution;
+                });
 
             List<string> details = result.Items.Select(item => item.Ignored
                 ? string.Format(getText("SnapshotRestoreItemIgnored"), item.Description)
