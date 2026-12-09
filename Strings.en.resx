@@ -382,7 +382,7 @@
     <value>Create a quick-close shortcut</value>
   </data>
   <data name="HelpQuickCloseShortcutText" xml:space="preserve">
-    <value>This feature creates a desktop shortcut that lets you close eligible windows without opening the Klozap interface. Confirmation is requested before closing the windows.</value>
+    <value>This feature creates a desktop shortcut to close eligible windows without opening the Klozap interface. When creating it, choose with confirmation, without confirmation, or forced stop; the differences are explained below.</value>
   </data>
   <data name="ThemeDracula" xml:space="preserve">
     <value>Dracula</value>
