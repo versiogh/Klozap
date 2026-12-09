@@ -2432,19 +2432,6 @@ private async Task BringWindowToFront(WindowInfo window)
 	        .Select(group => group.First())
 	        .ToList();
 
-	    if (targets.Count == 0)
-	    {
-	        MessageBox.Show(
-	            AppStrings.Get("ForceKillNoWindows"),
-	            Program.AppName,
-	            MessageBoxButtons.OK,
-	            MessageBoxIcon.Information);
-	        return;
-	    }
-
-	    int killed = 0;
-	    int skipped = 0;
-
 	    foreach (WindowInfo window in targets)
 	    {
 	        try
@@ -2454,25 +2441,17 @@ private async Task BringWindowToFront(WindowInfo window)
 	                ProtectedApps.Contains(process.ProcessName) ||
 	                !string.Equals(process.ProcessName, window.ProcessName, StringComparison.OrdinalIgnoreCase))
 	            {
-	                skipped++;
 	                continue;
 	            }
 
 	            process.Kill();
-	            killed++;
 	        }
 	        catch
 	        {
 	            // Processus déjà terminé, inaccessible ou protégé par Windows.
-	            skipped++;
+	            // Le raccourci fonctionne silencieusement, sans fenêtre de bilan.
 	        }
 	    }
-
-	    MessageBox.Show(
-	        string.Format(AppStrings.Get("ForceKillResult"), killed, skipped),
-	        Program.AppName,
-	        MessageBoxButtons.OK,
-	        skipped > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
 	}
 
 	internal static void RunQuickCloseAll(bool confirmBeforeClose = true)
