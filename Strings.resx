@@ -169,7 +169,16 @@
     <value>Exclure le titre</value>
   </data>
   <data name="MenuShowWindow" xml:space="preserve">
-    <value>Afficher</value>
+    <value>Afficher les fenêtres sélectionnées</value>
+  </data>
+  <data name="MenuStartupSelection" xml:space="preserve">
+    <value>Sélection au démarrage</value>
+  </data>
+  <data name="StartupSelectionNone" xml:space="preserve">
+    <value>Ne rien sélectionner</value>
+  </data>
+  <data name="StartupSelectionAll" xml:space="preserve">
+    <value>Tout sélectionner</value>
   </data>
   <data name="MenuWindowInfo" xml:space="preserve">
     <value>Informations</value>
