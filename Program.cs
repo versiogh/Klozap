@@ -2926,11 +2926,8 @@ private async Task BringWindowToFront(WindowInfo window)
 	
 	    _lastAutoSizeRowCount = rowCount;
 	
-	    int tolerance = grid.RowTemplate.Height * 2;
-	
-	    if (!force && Math.Abs(desiredHeight - Height) < tolerance)
-	        return;
-	
+	    // Dès que le nombre de lignes change, ajuster la hauteur précisément.
+	    // Une tolérance de deux lignes empêchait l'ajustement à l'ajout d'une seule fenêtre.
 	    Height = desiredHeight;
 	}
 
