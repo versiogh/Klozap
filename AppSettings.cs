@@ -25,6 +25,8 @@ internal sealed class AppSettings
     
     public bool AlwaysOnTop { get; set; } = false;
 
+    public bool SelectAllAtStartup { get; set; } = false;
+
     public bool ShowProcessColumn { get; set; } = false;
 
     public bool ShowPidColumn { get; set; } = false;
