@@ -699,4 +699,10 @@ Détails :
   <data name="ButtonSave" xml:space="preserve">
     <value>Enregistrer</value>
   </data>
+  <data name="QuickCloseWithConfirmation" xml:space="preserve">
+    <value>Avec confirmation</value>
+  </data>
+  <data name="QuickCloseWithoutConfirmation" xml:space="preserve">
+    <value>Sans confirmation</value>
+  </data>
 </root>
