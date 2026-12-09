@@ -19,7 +19,7 @@ Klozap is a lightweight Windows utility for reviewing and closing application wi
 - Saves window-title and process-name exclusions between runs.
 - Offers White, Light, Dark, and Dracula themes, French and English interface languages, adjustable font size, and an always-on-top option.
 - Can create a desktop shortcut for quick closing without opening the main interface.
-- Saves application preferences and exclusions under `%LocalAppData%\\CloseAllApps`.
+- Saves application preferences and exclusions under `%LocalAppData%\CloseAllApps`.
 
 ## Limitations
 
@@ -54,13 +54,13 @@ Clone the repository and build the project in Release configuration:
 ```powershell
 git clone https://github.com/versiogh/Klozap.git
 cd Klozap
-dotnet publish .\\CloseAllApps.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
 The command above publishes a self-contained, single-file Windows x64 build. For a framework-dependent single-file build, use:
 
 ```powershell
-dotnet publish .\\CloseAllApps.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
 ```
 
 ## License
