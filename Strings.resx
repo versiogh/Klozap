@@ -705,4 +705,19 @@ Détails :
   <data name="QuickCloseWithoutConfirmation" xml:space="preserve">
     <value>Sans confirmation</value>
   </data>
+  <data name="QuickCloseForceKill" xml:space="preserve">
+    <value>Arrêt forcé des processus…</value>
+  </data>
+  <data name="ForceKillShortcutTitle" xml:space="preserve">
+    <value>Attention — arrêt forcé</value>
+  </data>
+  <data name="ForceKillShortcutWarning" xml:space="preserve">
+    <value>Ce raccourci arrêtera de force les processus associés aux fenêtres admissibles recensées par Klozap.&#10;&#10;Les fichiers modifiés et non enregistrés risquent d’être perdus. Les applications ne pourront pas enregistrer leur travail ni gérer normalement leur fermeture.&#10;&#10;Un processus peut héberger plusieurs fenêtres ou fonctions : toutes seront arrêtées. Les processus comportant une fenêtre exclue ne seront pas ciblés.&#10;&#10;Créer ce raccourci malgré ces risques ?</value>
+  </data>
+  <data name="ForceKillNoWindows" xml:space="preserve">
+    <value>Aucun processus associé à une fenêtre admissible à arrêter.</value>
+  </data>
+  <data name="ForceKillResult" xml:space="preserve">
+    <value>Arrêt demandé pour {0} processus.&#10;Processus ignorés ou impossibles à arrêter : {1}.</value>
+  </data>
 </root>
