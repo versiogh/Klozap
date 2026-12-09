@@ -1,5 +1,7 @@
 ﻿# Klozap
 
+[![GitHub downloads](https://img.shields.io/github/downloads/versiogh/Klozap/total?label=downloads)](https://github.com/versiogh/Klozap/releases)
+
 <p align="center">
   <img src="docs/images/klozap-icon.png" width="96" alt="Klozap icon">
 </p>
