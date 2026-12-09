@@ -1417,6 +1417,7 @@ public sealed class MainForm : Form
 	        MinimizeBox = false,
 	        MaximizeBox = false,
 	        ShowInTaskbar = false,
+	        TopMost = this.TopMost,
 	        AutoSize = true,
 	        AutoSizeMode = AutoSizeMode.GrowAndShrink,
 	        Padding = new Padding(12),
