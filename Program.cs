@@ -668,6 +668,31 @@ public sealed class MainForm : Form
 		settingsContextMenu.Items.Add(themeMenu);
 		settingsContextMenu.Items.Add(new ToolStripSeparator());
 
+        // Sélection appliquée uniquement au démarrage de Klozap.
+        var startupSelectionMenu = new ToolStripMenuItem(AppStrings.Get("MenuStartupSelection"));
+        var startupSelectNoneItem = new ToolStripMenuItem(AppStrings.Get("StartupSelectionNone"));
+        var startupSelectAllItem = new ToolStripMenuItem(AppStrings.Get("StartupSelectionAll"));
+
+        startupSelectNoneItem.Click += (_, _) =>
+        {
+            settings.SelectAllAtStartup = false;
+            settings.Save();
+        };
+        startupSelectAllItem.Click += (_, _) =>
+        {
+            settings.SelectAllAtStartup = true;
+            settings.Save();
+        };
+        startupSelectionMenu.DropDownItems.Add(startupSelectNoneItem);
+        startupSelectionMenu.DropDownItems.Add(startupSelectAllItem);
+        startupSelectionMenu.DropDownOpening += (_, _) =>
+        {
+            startupSelectNoneItem.Checked = !settings.SelectAllAtStartup;
+            startupSelectAllItem.Checked = settings.SelectAllAtStartup;
+        };
+        settingsContextMenu.Items.Add(startupSelectionMenu);
+        settingsContextMenu.Items.Add(new ToolStripSeparator());
+
         // Colonnes visibles dans la liste principale.
         var columnsMenu = new ToolStripMenuItem(AppStrings.Get("MenuColumns"));
         var processColumnItem = new ToolStripMenuItem(AppStrings.Get("ColumnProcess"))
@@ -988,6 +1013,8 @@ public sealed class MainForm : Form
 	    ApplyTheme();
 	    ApplyFontSize(settings.FontSize);
 	    RefreshApps();
+	    if (settings.SelectAllAtStartup)
+	        SelectAll(true);
 
         memoryRefreshTimer.Tick += (_, _) => RefreshMemoryValues();
         memoryRefreshTimer.Start();
@@ -1501,7 +1528,21 @@ public sealed class MainForm : Form
 	            new(AppStrings.Get("MenuShowWindow"));
 	
 	        showItem.Click += async (_, _) =>
-	        await BringWindowToFront(window);
+	        {
+	            grid.EndEdit();
+	            List<WindowInfo> windowsToShow = grid.Rows
+	                .Cast<DataGridViewRow>()
+	                .Where(candidate => candidate.Tag is WindowInfo &&
+	                    Convert.ToBoolean(candidate.Cells["Selected"].Value ?? false))
+	                .Select(candidate => (WindowInfo)candidate.Tag!)
+	                .ToList();
+
+	            if (windowsToShow.Count == 0)
+	                windowsToShow.Add(window);
+
+	            foreach (WindowInfo selectedWindow in windowsToShow)
+	                await BringWindowToFront(selectedWindow);
+	        };
 	
 	        exclusionContextMenu.Items.Add(showItem);
 	
