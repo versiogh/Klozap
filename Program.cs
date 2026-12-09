@@ -68,14 +68,14 @@ internal static class Program
 	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all-no-confirm", StringComparison.OrdinalIgnoreCase)))
 	{
-	    MainForm.RunQuickCloseAllAsync(confirmBeforeClose: false).GetAwaiter().GetResult();
+	    MainForm.RunQuickCloseAll(confirmBeforeClose: false);
 	    return;
 	}
 
 	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all", StringComparison.OrdinalIgnoreCase)))
 	{
-	    MainForm.RunQuickCloseAllAsync().GetAwaiter().GetResult();
+	    MainForm.RunQuickCloseAll();
 	    return;
 	}
 	
@@ -2333,6 +2333,35 @@ private async Task BringWindowToFront(WindowInfo window)
 	    form.ShowDialog();
 	}
 	
+	internal static void RunQuickCloseAll(bool confirmBeforeClose = true)
+	{
+	    // Le raccourci doit disposer d'une boucle de messages WinForms pour
+	    // afficher l'indicateur pendant les opérations asynchrones.
+	    using Form dispatcher = new()
+	    {
+	        ShowInTaskbar = false,
+	        FormBorderStyle = FormBorderStyle.None,
+	        WindowState = FormWindowState.Minimized,
+	        ShowIcon = false,
+	        Opacity = 0
+	    };
+
+	    dispatcher.Shown += async (_, _) =>
+	    {
+	        try
+	        {
+	            await RunQuickCloseAllAsync(confirmBeforeClose);
+	        }
+	        finally
+	        {
+	            if (!dispatcher.IsDisposed)
+	                dispatcher.Close();
+	        }
+	    };
+
+	    Application.Run(dispatcher);
+	}
+
 	internal static async Task RunQuickCloseAllAsync(bool confirmBeforeClose = true)
 	{
 	    var exclusions = new Exclusions();
@@ -2374,8 +2403,14 @@ private async Task BringWindowToFront(WindowInfo window)
 	            return;
 	    }
 	
-	    foreach (WindowInfo window in windows)
-	        await CloseWindow(window);
+	    await ActivityIndicatorForm.RunAsync(
+	        owner: null,
+	        AppStrings.Get("ActivityClosingWindows"),
+	        async () =>
+	        {
+	            foreach (WindowInfo window in windows)
+	                await CloseWindow(window);
+	        });
 	
 	    List<WindowInfo> remaining = new();
 	
