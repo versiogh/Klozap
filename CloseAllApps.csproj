@@ -41,7 +41,9 @@
     <EmbeddedResource Include="invertb.png" />
     <EmbeddedResource Include="excludeb.png" />
     <EmbeddedResource Include="settingsb.png" />
-    <EmbeddedResource Include="closeall.ico" />    
+    <EmbeddedResource Include="closeall.ico" />
+    <EmbeddedResource Include="docs\images\closeallred.ico" LogicalName="CloseAllApps.closeallred.ico" />
+    <EmbeddedResource Include="docs\images\closeforce.ico" LogicalName="CloseAllApps.closeforce.ico" />    
     <EmbeddedResource Include="klozap.png" />
   </ItemGroup>
 </Project>
