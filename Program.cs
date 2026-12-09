@@ -2418,34 +2418,37 @@ private async Task BringWindowToFront(WindowInfo window)
 	                    requestedWindows.Add(window);
 	            }
 
-	            // Les vérifications se déroulent en parallèle : le délai maximal
-	            // dépend de la fenêtre la plus lente, pas du nombre de fenêtres.
+	            // Le raccourci global privilégie la réactivité : une fenêtre qui
+	            // disparaît ou se masque après WM_CLOSE n'est plus attendue.
+	            // Une fenêtre encore visible n'est attendue que 5 secondes.
 	            await Task.WhenAll(
-	                requestedWindows.Select(WaitForWindowCloseAsync));
+	                requestedWindows.Select(WaitForQuickCloseAsync));
 	        });
-	
+
 	    List<WindowInfo> remaining = new();
-	
+
 	    foreach (WindowInfo window in windows)
 	    {
-	        if (!IsWindow(window.Handle))
+	        if (!IsWindow(window.Handle) ||
+	            !IsWindowVisible(window.Handle))
 	            continue;
-	
+
 	        GetWindowThreadProcessId(window.Handle, out uint currentProcessId);
-	
+
 	        if (currentProcessId == (uint)window.ProcessId)
 	            remaining.Add(window);
 	    }
-	
+
+	    int completedCount = windows.Count - remaining.Count;
 	    string result = remaining.Count == 0
-	        ? $"Les {windows.Count} fenêtre(s) recensée(s) ont disparu."
-	        : $"{windows.Count - remaining.Count} fenêtre(s) ont disparu.\n\n" +
-	          $"{remaining.Count} fenêtre(s) sont encore présentes :\n\n" +
+	        ? $"Les {windows.Count} fenêtre(s) recensée(s) ont disparu ou ont été masquées."
+	        : $"{completedCount} fenêtre(s) ont disparu ou ont été masquées.\\n\\n" +
+	          $"{remaining.Count} fenêtre(s) sont encore visibles après le délai d'attente de 5 secondes :\\n\\n" +
 	          string.Join(
 	              Environment.NewLine,
 	              remaining.Select(window =>
 	                  $"{window.ProcessName}.exe | PID {window.ProcessId} | {window.Title}"));
-	
+
 	    MessageBox.Show(
 	        result,
 	        Program.AppName,
@@ -2978,6 +2981,25 @@ private async Task BringWindowToFront(WindowInfo window)
         {
             // Accès refusé.
             return false;
+        }
+    }
+
+    private static async Task WaitForQuickCloseAsync(WindowInfo window)
+    {
+        for (int i = 0; i < 50; i++)
+        {
+            await Task.Delay(100);
+
+            if (!IsWindow(window.Handle) ||
+                !IsWindowVisible(window.Handle))
+                return;
+
+            GetWindowThreadProcessId(
+                window.Handle,
+                out uint currentProcessIdAfterWait);
+
+            if (currentProcessIdAfterWait != (uint)window.ProcessId)
+                return;
         }
     }
 
