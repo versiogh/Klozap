@@ -19,7 +19,19 @@ Klozap is a lightweight Windows utility for reviewing and closing application wi
 - Saves window-title and process-name exclusions between runs.
 - Offers White, Light, Dark, and Dracula themes, French and English interface languages, adjustable font size, and an always-on-top option.
 - Can create a desktop shortcut for quick closing without opening the main interface.
-- Saves application preferences and exclusions under `%LocalAppData%\CloseAllApps`.
+- Saves application preferences and exclusions under `%LocalAppData%\\CloseAllApps`.
+
+## Limitations
+
+When creating a snapshot, Klozap tries to identify the document associated with each application window. This depends on the information the application makes available, such as its command-line arguments or an application-specific interface. Some windows may therefore appear under **Applications without an identified document** even when a file is open. Support for retrieving document paths through application-specific interfaces may be added on a case-by-case basis.
+
+If an application or document is not identified as expected, please [open an issue](https://github.com/versiogh/Klozap/issues/new) and include:
+
+- The application's name and version, and your Windows version.
+- What you expected to happen and what Klozap displayed instead.
+- Whether the document was saved, and whether the application uses tabs or separate windows, if known.
+
+Please do not include private document contents or other sensitive information. Reports help prioritize compatibility improvements for applications that users actually rely on.
 
 ## Download
 
@@ -42,13 +54,13 @@ Clone the repository and build the project in Release configuration:
 ```powershell
 git clone https://github.com/versiogh/Klozap.git
 cd Klozap
-dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish .\\CloseAllApps.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
 The command above publishes a self-contained, single-file Windows x64 build. For a framework-dependent single-file build, use:
 
 ```powershell
-dotnet publish .\CloseAllApps.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
+dotnet publish .\\CloseAllApps.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
 ```
 
 ## License
