@@ -66,6 +66,13 @@ internal static class Program
 	}
 	
 	if (args.Any(arg => string.Equals(
+	    arg, "--quick-close-all-no-confirm", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunQuickCloseAllAsync(confirmBeforeClose: false).GetAwaiter().GetResult();
+	    return;
+	}
+
+	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all", StringComparison.OrdinalIgnoreCase)))
 	{
 	    MainForm.RunQuickCloseAllAsync().GetAwaiter().GetResult();
@@ -715,11 +722,24 @@ public sealed class MainForm : Form
 		var quickCloseShortcutItem = new ToolStripMenuItem(
 		    AppStrings.Get("MenuCreateQuickCloseShortcut"));
 
-		quickCloseShortcutItem.Click += (_, _) =>
+		var quickCloseWithConfirmationItem = new ToolStripMenuItem(
+		    AppStrings.Get("QuickCloseWithConfirmation"));
+		var quickCloseWithoutConfirmationItem = new ToolStripMenuItem(
+		    AppStrings.Get("QuickCloseWithoutConfirmation"));
+
+		quickCloseWithConfirmationItem.Click += (_, _) =>
 		{
-		    CreateQuickCloseShortcut();
+		    CreateQuickCloseShortcut(confirmBeforeClose: true);
 		    ClearButtonFocus();
 		};
+		quickCloseWithoutConfirmationItem.Click += (_, _) =>
+		{
+		    CreateQuickCloseShortcut(confirmBeforeClose: false);
+		    ClearButtonFocus();
+		};
+
+		quickCloseShortcutItem.DropDownItems.Add(quickCloseWithConfirmationItem);
+		quickCloseShortcutItem.DropDownItems.Add(quickCloseWithoutConfirmationItem);
 
 		// Aide
 		var helpMenuItem = new ToolStripMenuItem(
@@ -975,7 +995,7 @@ public sealed class MainForm : Form
 	    return AppStrings.Get(value ? "BooleanTrue" : "BooleanFalse");
 	}
 	
-	private void CreateQuickCloseShortcut()
+	private void CreateQuickCloseShortcut(bool confirmBeforeClose)
 	{
 	    string? iconPath = null;
 	    object? shell = null;
@@ -1068,7 +1088,9 @@ public sealed class MainForm : Form
 	        dynamic shortcutObject = shortcut;
 	
 	        shortcutObject.TargetPath = Application.ExecutablePath;
-	        shortcutObject.Arguments = "--quick-close-all";
+	        shortcutObject.Arguments = confirmBeforeClose
+            ? "--quick-close-all"
+            : "--quick-close-all-no-confirm";
 	        shortcutObject.WorkingDirectory =
 	            Path.GetDirectoryName(Application.ExecutablePath)!;
 	        shortcutObject.IconLocation = iconPath + ",0";
@@ -2311,7 +2333,7 @@ private async Task BringWindowToFront(WindowInfo window)
 	    form.ShowDialog();
 	}
 	
-	internal static async Task RunQuickCloseAllAsync()
+	internal static async Task RunQuickCloseAllAsync(bool confirmBeforeClose = true)
 	{
 	    var exclusions = new Exclusions();
 	
@@ -2336,18 +2358,21 @@ private async Task BringWindowToFront(WindowInfo window)
 	        windows.Select(window =>
 	            $"{window.ProcessName}.exe | PID {window.ProcessId} | {window.Title}"));
 	
-	    DialogResult answer = MessageBox.Show(
-	        $"Klozap a recensé {windows.Count} fenêtre(s) admissible(s).\n\n" +
-	        details +
-	        "\n\nChaque fenêtre recevra une demande de fermeture normale. " +
-	        "Les applications pourront demander confirmation pour les modifications non enregistrées.\n\n" +
-	        "Continuer ?",
-	        Program.AppName,
-	        MessageBoxButtons.YesNo,
-	        MessageBoxIcon.Warning);
-	
-	    if (answer != DialogResult.Yes)
-	        return;
+	    if (confirmBeforeClose)
+	    {
+	        DialogResult answer = MessageBox.Show(
+	            $"Klozap a recensé {windows.Count} fenêtre(s) admissible(s).\n\n" +
+	            details +
+	            "\n\nChaque fenêtre recevra une demande de fermeture normale. " +
+	            "Les applications pourront demander confirmation pour les modifications non enregistrées.\n\n" +
+	            "Continuer ?",
+	            Program.AppName,
+	            MessageBoxButtons.YesNo,
+	            MessageBoxIcon.Warning);
+
+	        if (answer != DialogResult.Yes)
+	            return;
+	    }
 	
 	    foreach (WindowInfo window in windows)
 	        await CloseWindow(window);
