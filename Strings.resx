@@ -381,7 +381,7 @@
     <value>Créer un raccourci de fermeture rapide</value>
   </data>
   <data name="HelpQuickCloseShortcutText" xml:space="preserve">
-    <value>Cette fonction crée un raccourci sur le Bureau permettant de fermer les fenêtres admissibles sans ouvrir l’interface de Klozap. Une confirmation est demandée avant la fermeture.</value>
+    <value>Cette fonction crée sur le Bureau un raccourci permettant de fermer les fenêtres admissibles sans ouvrir l’interface de Klozap. À la création, choisis le mode avec confirmation, sans confirmation ou arrêt forcé ; les différences sont expliquées ci-dessous.</value>
   </data>
   <data name="ThemeDracula" xml:space="preserve">
     <value>Dracula</value>
