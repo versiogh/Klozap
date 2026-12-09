@@ -1040,11 +1040,12 @@ public sealed class MainForm : Form
 	
 	        Directory.CreateDirectory(iconDirectory);
 	
-	        iconPath = Path.Combine(
-	            iconDirectory,
-	            "clean-button.ico");
+	        string iconFileName = forceKill
+	            ? "closeforce.ico"
+	            : confirmBeforeClose ? "closeall.ico" : "closeallred.ico";
+	        iconPath = Path.Combine(iconDirectory, iconFileName);
 	
-	        const string resourceName = "CloseAllApps.closeall.ico";
+	        string resourceName = $"CloseAllApps.{iconFileName}";
 	
 	        using (Stream? resource = typeof(MainForm).Assembly
 	            .GetManifestResourceStream(resourceName))
@@ -1088,9 +1089,11 @@ public sealed class MainForm : Form
 	        dynamic shortcutObject = shortcut;
 	
 	        shortcutObject.TargetPath = Application.ExecutablePath;
-	        shortcutObject.Arguments = confirmBeforeClose
-            ? "--quick-close-all"
-            : "--quick-close-all-no-confirm";
+	        shortcutObject.Arguments = forceKill
+            ? "--quick-kill-processes"
+            : confirmBeforeClose
+                ? "--quick-close-all"
+                : "--quick-close-all-no-confirm";
 	        shortcutObject.WorkingDirectory =
 	            Path.GetDirectoryName(Application.ExecutablePath)!;
 	        shortcutObject.IconLocation = iconPath + ",0";
