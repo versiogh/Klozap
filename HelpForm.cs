@@ -107,6 +107,11 @@ internal sealed class HelpForm : Form
 	    Heading(AppStrings.Get("HelpWindowListHeading"));
 	    Paragraph(AppStrings.Get("HelpWindowListText"));
 	
+	    Heading(AppStrings.Get("HelpColumnsHeading"));
+	    Paragraph(AppStrings.Get("HelpColumnsText"));
+	    Heading(AppStrings.Get("HelpCustomNamesHeading"));
+	    Paragraph(AppStrings.Get("HelpCustomNamesText"));
+	
 	    Heading(AppStrings.Get("HelpExclusionsHeading"));
 	    Heading(AppStrings.Get("HelpExcludeProcessHeading"));
 	    Paragraph(AppStrings.Get("HelpExcludeProcessText"));
@@ -118,6 +123,18 @@ internal sealed class HelpForm : Form
 	    Heading(AppStrings.Get("HelpContextMenuHeading"));
 	    Heading(AppStrings.Get("HelpQuickCloseShortcutHeading"));
 	    Paragraph(AppStrings.Get("HelpQuickCloseShortcutText"));
+	    Heading(AppStrings.Get("HelpQuickCloseModesHeading"));
+	    Paragraph(AppStrings.Get("HelpQuickCloseModesText"));
+	    Heading(AppStrings.Get("HelpForcedStopHeading"));
+	    Paragraph(AppStrings.Get("HelpForcedStopText"));
+	    Heading(AppStrings.Get("HelpSnapshotsHeading"));
+	    Paragraph(AppStrings.Get("HelpSnapshotsText"));
+	    Heading(AppStrings.Get("HelpSnapshotRestoreHeading"));
+	    Paragraph(AppStrings.Get("HelpSnapshotRestoreText"));
+	    Heading(AppStrings.Get("HelpSnapshotShortcutHeading"));
+	    Paragraph(AppStrings.Get("HelpSnapshotShortcutText"));
+	    Heading(AppStrings.Get("HelpSettingsHeading"));
+	    Paragraph(AppStrings.Get("HelpSettingsText"));
 
 	    Heading(AppStrings.Get("HelpShowHeading"));
 	    Paragraph(AppStrings.Get("HelpShowText"));
