@@ -706,4 +706,19 @@ Details:
   <data name="QuickCloseWithoutConfirmation" xml:space="preserve">
     <value>Without confirmation</value>
   </data>
+  <data name="QuickCloseForceKill" xml:space="preserve">
+    <value>Force-stop processes…</value>
+  </data>
+  <data name="ForceKillShortcutTitle" xml:space="preserve">
+    <value>Warning — forced stop</value>
+  </data>
+  <data name="ForceKillShortcutWarning" xml:space="preserve">
+    <value>This shortcut will forcibly terminate the processes associated with eligible windows detected by Klozap.&#10;&#10;Modified and unsaved files may be lost. Applications will not be able to save their work or handle their normal shutdown.&#10;&#10;A process may host multiple windows or functions; all of them will be stopped. Processes with an excluded window will not be targeted.&#10;&#10;Create this shortcut despite these risks?</value>
+  </data>
+  <data name="ForceKillNoWindows" xml:space="preserve">
+    <value>No process associated with an eligible window was found to stop.</value>
+  </data>
+  <data name="ForceKillResult" xml:space="preserve">
+    <value>Stop requested for {0} process(es).&#10;Processes skipped or impossible to stop: {1}.</value>
+  </data>
 </root>
