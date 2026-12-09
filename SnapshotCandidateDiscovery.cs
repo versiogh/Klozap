@@ -51,6 +51,39 @@ internal static class SnapshotCandidateDiscovery
         public string? CommandLine { get; set; }
     }
 
+    private const uint AkelPadFrameFindW = 1290; // WM_USER + 266
+    private const uint AkelPadGetFrameInfo = 1223; // WM_USER + 199
+    private const uint ProcessVmRead = 0x0010;
+    private const uint ProcessQueryInformation = 0x0400;
+    private const uint SendMessageAbortIfHung = 0x0002;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SendMessageTimeout(
+        IntPtr hWnd,
+        uint message,
+        UIntPtr wParam,
+        IntPtr lParam,
+        uint flags,
+        uint timeout,
+        out IntPtr result);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(
+        uint desiredAccess,
+        bool inheritHandle,
+        int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool ReadProcessMemory(
+        IntPtr process,
+        IntPtr baseAddress,
+        byte[] buffer,
+        IntPtr size,
+        out IntPtr bytesRead);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
     [DllImport("shell32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr CommandLineToArgvW(
         string commandLine,
@@ -155,6 +188,56 @@ internal static class SnapshotCandidateDiscovery
 
         foreach (ProcessRecord record in processRecords.Values)
         {
+            if (string.Equals(record.Name, "AkelPad.exe", StringComparison.OrdinalIgnoreCase) &&
+                windowsByProcess.TryGetValue(record.ProcessId, out List<SnapshotWindow>? akelPadWindows))
+            {
+                string? akelPadDocumentPath = TryGetAkelPadDocumentPath(record.ProcessId);
+                if (!string.IsNullOrWhiteSpace(akelPadDocumentPath) && File.Exists(akelPadDocumentPath))
+                {
+                    try
+                    {
+                        string path = Path.GetFullPath(akelPadDocumentPath);
+                        string uniqueKey = $"{record.ProcessId}|{path}";
+                        if (seenPaths.Add(uniqueKey))
+                        {
+                            string fileName = Path.GetFileName(path);
+                            SnapshotWindow? matchingWindow = akelPadWindows.FirstOrDefault(window =>
+                                window.Title.Contains(fileName, StringComparison.OrdinalIgnoreCase));
+
+                            SnapshotWindow? documentWindow = matchingWindow ??
+                                (akelPadWindows.Count == 1 ? akelPadWindows[0] : null);
+
+                            string windowTitle = documentWindow?.Title ??
+                                string.Join(" | ", akelPadWindows.Select(window => window.Title)
+                                    .Distinct(StringComparer.OrdinalIgnoreCase));
+
+                            candidates.Add(new SnapshotCandidate(
+                                record.ProcessId,
+                                record.Name ?? "AkelPad.exe",
+                                fileName,
+                                path,
+                                windowTitle,
+                                record.ExecutablePath ?? akelPadWindows[0].ExecutablePath,
+                                SnapshotCandidateKind.Document,
+                                Array.Empty<string>(),
+                                documentWindow?.WindowX ?? 0,
+                                documentWindow?.WindowY ?? 0,
+                                documentWindow?.WindowWidth ?? 0,
+                                documentWindow?.WindowHeight ?? 0,
+                                documentWindow?.IsMinimized ?? false,
+                                documentWindow?.IsMaximized ?? false));
+                        }
+
+                        processesWithDocuments.Add(record.ProcessId);
+                        continue;
+                    }
+                    catch
+                    {
+                        // En cas d'information de chemin invalide, conserver la détection générique.
+                    }
+                }
+            }
+
             // Une ligne de commande null ou vide n'est pas une erreur :
             // elle signifie simplement qu'aucun document n'est détectable ainsi.
             if (string.IsNullOrWhiteSpace(record.CommandLine) ||
@@ -266,6 +349,99 @@ internal static class SnapshotCandidateDiscovery
             .ThenBy(candidate => candidate.ProcessName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(candidate => candidate.DocumentPath ?? candidate.WindowTitle, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private static string? TryGetAkelPadDocumentPath(int processId)
+    {
+        try
+        {
+            using Process targetProcess = Process.GetProcessById(processId);
+            targetProcess.Refresh();
+            IntPtr mainWindow = targetProcess.MainWindowHandle;
+            if (mainWindow == IntPtr.Zero)
+                return null;
+
+            IntPtr processHandle = OpenProcess(
+                ProcessVmRead | ProcessQueryInformation,
+                false,
+                processId);
+
+            if (processHandle == IntPtr.Zero)
+                return null;
+
+            try
+            {
+                if (SendMessageTimeout(
+                        mainWindow,
+                        AkelPadFrameFindW,
+                        new UIntPtr(1), // FWF_CURRENT
+                        IntPtr.Zero,
+                        SendMessageAbortIfHung,
+                        1000,
+                        out IntPtr framePointer) == IntPtr.Zero ||
+                    framePointer == IntPtr.Zero)
+                {
+                    return null;
+                }
+
+                if (SendMessageTimeout(
+                        mainWindow,
+                        AkelPadGetFrameInfo,
+                        new UIntPtr(32), // FI_FILEW
+                        framePointer,
+                        SendMessageAbortIfHung,
+                        1000,
+                        out IntPtr remotePathPointer) == IntPtr.Zero ||
+                    remotePathPointer == IntPtr.Zero)
+                {
+                    return null;
+                }
+
+                StringBuilder path = new();
+                byte[] characterBuffer = new byte[2];
+
+                // FI_FILEW returns a pointer owned by AkelPad's process. Read it
+                // through ReadProcessMemory rather than dereferencing it locally.
+                for (int index = 0; index < 32768; index++)
+                {
+                    if (!ReadProcessMemory(
+                            processHandle,
+                            IntPtr.Add(remotePathPointer, index * 2),
+                            characterBuffer,
+                            new IntPtr(2),
+                            out IntPtr bytesRead) ||
+                        bytesRead.ToInt64() != 2)
+                    {
+                        return null;
+                    }
+
+                    char character = BitConverter.ToChar(characterBuffer, 0);
+                    if (character == '\0')
+                    {
+                        string result = path.ToString();
+                        return Path.IsPathFullyQualified(result) && File.Exists(result)
+                            ? result
+                            : null;
+                    }
+
+                    path.Append(character);
+                }
+            }
+            finally
+            {
+                CloseHandle(processHandle);
+            }
+        }
+        catch (Exception ex) when (
+            ex is ArgumentException ||
+            ex is InvalidOperationException ||
+            ex is System.ComponentModel.Win32Exception ||
+            ex is UnauthorizedAccessException)
+        {
+            // AkelPad peut se fermer ou refuser l'accès pendant la découverte.
+        }
+
+        return null;
     }
 
     private static List<string> ParseCommandLine(string commandLine)
