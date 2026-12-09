@@ -515,7 +515,21 @@ public sealed class MainForm : Form
 
     grid.CellDoubleClick += async (_, e) =>
     {
-        if (e.RowIndex < 0 || grid.Rows[e.RowIndex].Tag is not WindowInfo window)
+        if (e.RowIndex < 0)
+            return;
+
+        DataGridViewRow row = grid.Rows[e.RowIndex];
+
+        if (row.Tag is GroupInfo)
+        {
+            bool selected = Convert.ToBoolean(
+                row.Cells["Selected"].Value ?? false);
+
+            row.Cells["Selected"].Value = !selected;
+            return;
+        }
+
+        if (row.Tag is not WindowInfo window)
             return;
 
         if (lastDoubleClickedWindow == window.Handle && lastDoubleClickRestored)
