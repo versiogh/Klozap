@@ -1258,8 +1258,9 @@ public sealed class MainForm : Form
 	        ToolStripMenuItem excludeProcessItem =
 	            new(AppStrings.Get("MenuExcludeProcess"));
 	
-	        excludeProcessItem.Click += async (_, _) =>
-	            await ExcludeProcess(group.ProcessName);
+	        excludeProcessItem.Click += (_, _) =>
+                BeginInvoke(new Action(async () =>
+                    await ExcludeProcess(group.ProcessName)));
 	
 	        exclusionContextMenu.Items.Add(excludeProcessItem);
 	    }
@@ -1268,8 +1269,9 @@ public sealed class MainForm : Form
 	        ToolStripMenuItem excludeTitleItem =
 	            new(AppStrings.Get("MenuExcludeTitle"));
 	
-	        excludeTitleItem.Click += async (_, _) =>
-	        	await ExcludeTitle(window);
+	        excludeTitleItem.Click += (_, _) =>
+                BeginInvoke(new Action(async () =>
+                    await ExcludeTitle(window)));
 	
 	        exclusionContextMenu.Items.Add(excludeTitleItem);
 	        exclusionContextMenu.Items.Add(new ToolStripSeparator());
