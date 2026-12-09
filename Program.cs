@@ -1038,7 +1038,9 @@ public sealed class MainForm : Form
 	            Title = AppStrings.Get("ShortcutSaveTitle"),
 	            InitialDirectory = Environment.GetFolderPath(
 	                Environment.SpecialFolder.DesktopDirectory),
-	            FileName = "Clean Button.lnk",
+	            FileName = forceKill
+                ? "CloseFORCE.lnk"
+                : confirmBeforeClose ? "CleanButton.lnk" : "CloseButton.lnk",
 	            Filter = "Raccourcis Windows (*.lnk)|*.lnk",
 	            DefaultExt = "lnk",
 	            AddExtension = true,
