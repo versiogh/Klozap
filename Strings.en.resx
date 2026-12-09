@@ -700,4 +700,10 @@ Details:
   <data name="ButtonSave" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="QuickCloseWithConfirmation" xml:space="preserve">
+    <value>With confirmation</value>
+  </data>
+  <data name="QuickCloseWithoutConfirmation" xml:space="preserve">
+    <value>Without confirmation</value>
+  </data>
 </root>
