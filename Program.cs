@@ -2408,8 +2408,20 @@ private async Task BringWindowToFront(WindowInfo window)
 	        AppStrings.Get("ActivityClosingWindows"),
 	        async () =>
 	        {
+	            List<WindowInfo> requestedWindows = new();
+
+	            // Envoie d'abord toutes les demandes de fermeture, sans attendre
+	            // la disparition de chaque fenêtre l'une après l'autre.
 	            foreach (WindowInfo window in windows)
-	                await CloseWindow(window);
+	            {
+	                if (RequestWindowClose(window))
+	                    requestedWindows.Add(window);
+	            }
+
+	            // Les vérifications se déroulent en parallèle : le délai maximal
+	            // dépend de la fenêtre la plus lente, pas du nombre de fenêtres.
+	            await Task.WhenAll(
+	                requestedWindows.Select(WaitForWindowCloseAsync));
 	        });
 	
 	    List<WindowInfo> remaining = new();
@@ -2927,61 +2939,72 @@ private async Task BringWindowToFront(WindowInfo window)
         }
     }
 
-    private static async Task CloseWindow(WindowInfo window)
+    private static bool RequestWindowClose(WindowInfo window)
     {
         try
         {
             if (!IsWindow(window.Handle))
-                return;
+                return false;
 
             GetWindowThreadProcessId(window.Handle, out uint currentProcessId);
 
             // Évite d'envoyer WM_CLOSE à un handle réutilisé par un autre processus.
             if (currentProcessId != (uint)window.ProcessId)
-                return;
+                return false;
 
             using Process process = Process.GetProcessById(window.ProcessId);
 
             if (process.HasExited ||
                 ProtectedApps.Contains(process.ProcessName))
-                return;
+                return false;
 
-            if (!PostMessage(
+            return PostMessage(
                 window.Handle,
                 WM_CLOSE,
                 IntPtr.Zero,
-                IntPtr.Zero))
-                return;
-
-            for (int i = 0; i < 150; i++)
-            {
-                await Task.Delay(100);
-
-                if (!IsWindow(window.Handle))
-                    return;
-
-                GetWindowThreadProcessId(
-                    window.Handle,
-                    out uint currentProcessIdAfterWait);
-
-                if (currentProcessIdAfterWait != (uint)window.ProcessId)
-                    return;
-            }
+                IntPtr.Zero);
         }
         catch (ArgumentException)
         {
             // Le processus s'est terminé entre-temps.
+            return false;
         }
         catch (InvalidOperationException)
         {
             // Le processus n'est plus accessible.
+            return false;
         }
         catch (System.ComponentModel.Win32Exception)
         {
             // Accès refusé.
+            return false;
         }
     }
-    
+
+    private static async Task WaitForWindowCloseAsync(WindowInfo window)
+    {
+        for (int i = 0; i < 150; i++)
+        {
+            await Task.Delay(100);
+
+            if (!IsWindow(window.Handle))
+                return;
+
+            GetWindowThreadProcessId(
+                window.Handle,
+                out uint currentProcessIdAfterWait);
+
+            if (currentProcessIdAfterWait != (uint)window.ProcessId)
+                return;
+        }
+    }
+
+    private static async Task CloseWindow(WindowInfo window)
+    {
+        if (RequestWindowClose(window))
+            await WaitForWindowCloseAsync(window);
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
