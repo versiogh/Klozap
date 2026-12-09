@@ -169,7 +169,16 @@
     <value>Exclude title</value>
   </data>
   <data name="MenuShowWindow" xml:space="preserve">
-    <value>Show window</value>
+    <value>Show selected windows</value>
+  </data>
+  <data name="MenuStartupSelection" xml:space="preserve">
+    <value>Startup selection</value>
+  </data>
+  <data name="StartupSelectionNone" xml:space="preserve">
+    <value>Select none</value>
+  </data>
+  <data name="StartupSelectionAll" xml:space="preserve">
+    <value>Select all</value>
   </data>
   <data name="MenuWindowInfo" xml:space="preserve">
     <value>Window information</value>
