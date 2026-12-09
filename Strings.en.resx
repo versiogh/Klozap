@@ -721,4 +721,21 @@ Details:
   <data name="ForceKillResult" xml:space="preserve">
     <value>Stop requested for {0} process(es).&#10;Processes skipped or impossible to stop: {1}.</value>
   </data>
+
+  <data name="HelpColumnsHeading" xml:space="preserve"><value>Columns and memory</value></data>
+  <data name="HelpColumnsText" xml:space="preserve"><value>The Settings menu lets you choose which columns are displayed: process, PID, and memory. Memory is the process working set, so it is shared by windows belonging to the same process and may appear on each of its rows.</value></data>
+  <data name="HelpCustomNamesHeading" xml:space="preserve"><value>Custom display names</value></data>
+  <data name="HelpCustomNamesText" xml:space="preserve"><value>Use Customize display name in a window's context menu to assign an alias shown in the list. The original title is preserved and shown in a tooltip while the alias is in use. To remove an alias, clear the custom name so the field is empty; Klozap then restores the original title.</value></data>
+  <data name="HelpQuickCloseModesHeading" xml:space="preserve"><value>The three quick-close shortcuts</value></data>
+  <data name="HelpQuickCloseModesText" xml:space="preserve"><value>With confirmation (CleanButton) asks before normally closing eligible windows. Without confirmation (CloseButton) performs the same normal close without asking. Both modes let applications handle their usual shutdown and any save prompts. The suggested shortcut names can be changed when saving.</value></data>
+  <data name="HelpForcedStopHeading" xml:space="preserve"><value>Forced stop (CloseFORCE)</value></data>
+  <data name="HelpForcedStopText" xml:space="preserve"><value>This shortcut directly terminates processes associated with eligible windows, without asking at launch or showing a result window afterward. It bypasses normal shutdown: unsaved data may be lost, and other windows or functions hosted by the same process are also stopped. A warning explains these risks when the shortcut is created. Processes with an excluded or protected window are not targeted.</value></data>
+  <data name="HelpSnapshotsHeading" xml:space="preserve"><value>Create and manage snapshots</value></data>
+  <data name="HelpSnapshotsText" xml:space="preserve"><value>Open Snapshot… from Settings to select documents and applications to save. A snapshot stores the selected items and supported window information. Snapshot management lets you rename, delete, restore snapshots, or create a desktop restore shortcut. Deletion requires confirmation.</value></data>
+  <data name="HelpSnapshotRestoreHeading" xml:space="preserve"><value>Restore limitations</value></data>
+  <data name="HelpSnapshotRestoreText" xml:space="preserve"><value>Klozap attempts to reopen documents whose paths were identified and relaunch applications for which no specific document was identified. In the latter case, Klozap cannot restore previous pages or contents itself; this depends on the application's session recovery feature. Restored windows can be returned to their saved position and size when supported by the application and system.</value></data>
+  <data name="HelpSnapshotShortcutHeading" xml:space="preserve"><value>Snapshot restore shortcuts</value></data>
+  <data name="HelpSnapshotShortcutText" xml:space="preserve"><value>A snapshot shortcut points to a specific snapshot file. If you rename the snapshot in Klozap, recreate its shortcut: the old shortcut may still point to the previous file name and may no longer find the snapshot.</value></data>
+  <data name="HelpSettingsHeading" xml:space="preserve"><value>Interface settings</value></data>
+  <data name="HelpSettingsText" xml:space="preserve"><value>You can choose the theme (White, Light, Dark, or Dracula), language (French or English), font size, displayed columns, and whether the window stays on top. Preferences and exclusions are retained between runs.</value></data>
 </root>
