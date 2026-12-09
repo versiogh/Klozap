@@ -2442,8 +2442,8 @@ private async Task BringWindowToFront(WindowInfo window)
 	    int completedCount = windows.Count - remaining.Count;
 	    string result = remaining.Count == 0
 	        ? $"Les {windows.Count} fenêtre(s) recensée(s) ont disparu ou ont été masquées."
-	        : $"{completedCount} fenêtre(s) ont disparu ou ont été masquées.\\n\\n" +
-	          $"{remaining.Count} fenêtre(s) sont encore visibles après le délai d'attente de 5 secondes :\\n\\n" +
+	        : $"{completedCount} fenêtre(s) ont disparu ou ont été masquées.\n\n" +
+	          $"{remaining.Count} fenêtre(s) sont encore visibles après le délai d'attente de 5 secondes :\n\n" +
 	          string.Join(
 	              Environment.NewLine,
 	              remaining.Select(window =>
