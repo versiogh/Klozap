@@ -66,6 +66,13 @@ internal static class Program
 	}
 	
 	if (args.Any(arg => string.Equals(
+	    arg, "--quick-kill-processes", StringComparison.OrdinalIgnoreCase)))
+	{
+	    MainForm.RunQuickKillProcesses();
+	    return;
+	}
+
+	if (args.Any(arg => string.Equals(
 	    arg, "--quick-close-all-no-confirm", StringComparison.OrdinalIgnoreCase)))
 	{
 	    MainForm.RunQuickCloseAll(confirmBeforeClose: false);
@@ -726,6 +733,8 @@ public sealed class MainForm : Form
 		    AppStrings.Get("QuickCloseWithConfirmation"));
 		var quickCloseWithoutConfirmationItem = new ToolStripMenuItem(
 		    AppStrings.Get("QuickCloseWithoutConfirmation"));
+		var quickForceKillItem = new ToolStripMenuItem(
+		    AppStrings.Get("QuickCloseForceKill"));
 
 		quickCloseWithConfirmationItem.Click += (_, _) =>
 		{
@@ -740,6 +749,13 @@ public sealed class MainForm : Form
 
 		quickCloseShortcutItem.DropDownItems.Add(quickCloseWithConfirmationItem);
 		quickCloseShortcutItem.DropDownItems.Add(quickCloseWithoutConfirmationItem);
+		quickCloseShortcutItem.DropDownItems.Add(new ToolStripSeparator());
+		quickForceKillItem.Click += (_, _) =>
+		{
+		    CreateQuickCloseShortcut(confirmBeforeClose: false, forceKill: true);
+		    ClearButtonFocus();
+		};
+		quickCloseShortcutItem.DropDownItems.Add(quickForceKillItem);
 
 		// Aide
 		var helpMenuItem = new ToolStripMenuItem(
@@ -995,7 +1011,7 @@ public sealed class MainForm : Form
 	    return AppStrings.Get(value ? "BooleanTrue" : "BooleanFalse");
 	}
 	
-	private void CreateQuickCloseShortcut(bool confirmBeforeClose)
+	private void CreateQuickCloseShortcut(bool confirmBeforeClose, bool forceKill = false)
 	{
 	    string? iconPath = null;
 	    object? shell = null;
@@ -1003,6 +1019,20 @@ public sealed class MainForm : Form
 	
 	    try
 	    {
+	        if (forceKill)
+	        {
+	            DialogResult warning = MessageBox.Show(
+	                this,
+	                AppStrings.Get("ForceKillShortcutWarning"),
+	                AppStrings.Get("ForceKillShortcutTitle"),
+	                MessageBoxButtons.YesNo,
+	                MessageBoxIcon.Warning,
+	                MessageBoxDefaultButton.Button2);
+
+	            if (warning != DialogResult.Yes)
+	                return;
+	        }
+
 	        using SaveFileDialog dialog = new()
 	        {
 	            Title = AppStrings.Get("ShortcutSaveTitle"),
@@ -1097,8 +1127,9 @@ public sealed class MainForm : Form
 	        shortcutObject.WorkingDirectory =
 	            Path.GetDirectoryName(Application.ExecutablePath)!;
 	        shortcutObject.IconLocation = iconPath + ",0";
-	        shortcutObject.Description =
-	            AppStrings.Get("MenuCreateQuickCloseShortcut");
+	        shortcutObject.Description = forceKill
+	            ? AppStrings.Get("QuickCloseForceKill")
+	            : AppStrings.Get("MenuCreateQuickCloseShortcut");
 	
 	        shortcutObject.Save();
 	
@@ -2336,6 +2367,112 @@ private async Task BringWindowToFront(WindowInfo window)
 	    form.ShowDialog();
 	}
 	
+	private static HashSet<int> FindProcessesWithExcludedWindows(Exclusions exclusions)
+	{
+	    HashSet<int> excludedProcessIds = new();
+
+	    EnumWindows((hWnd, _) =>
+	    {
+	        try
+	        {
+	            if (!IsWindowVisible(hWnd))
+	                return true;
+
+	            int titleLength = GetWindowTextLength(hWnd);
+	            if (titleLength <= 0)
+	                return true;
+
+	            StringBuilder titleBuilder = new(titleLength + 1);
+	            if (GetWindowText(hWnd, titleBuilder, titleBuilder.Capacity) <= 0)
+	                return true;
+
+	            string title = titleBuilder.ToString().Trim();
+	            if (string.IsNullOrWhiteSpace(title))
+	                return true;
+
+	            GetWindowThreadProcessId(hWnd, out uint processId);
+	            if (processId == 0 || processId == (uint)Environment.ProcessId)
+	                return true;
+
+	            using Process process = Process.GetProcessById((int)processId);
+	            if (process.HasExited)
+	                return true;
+
+	            string processName = process.ProcessName;
+	            if (ProtectedApps.Contains(processName) ||
+	                exclusions.ContainsTitle(title) ||
+	                exclusions.ContainsProcess(processName + ".exe"))
+	            {
+	                excludedProcessIds.Add((int)processId);
+	            }
+	        }
+	        catch
+	        {
+	            // Une fenêtre inaccessible ne doit pas interrompre l'inventaire.
+	        }
+
+	        return true;
+	    }, IntPtr.Zero);
+
+	    return excludedProcessIds;
+	}
+
+	internal static void RunQuickKillProcesses()
+	{
+	    var exclusions = new Exclusions();
+	    HashSet<int> excludedProcessIds = FindProcessesWithExcludedWindows(exclusions);
+	    List<WindowInfo> windows = EnumerateEligibleWindows(exclusions)
+	        .Where(window => !excludedProcessIds.Contains(window.ProcessId))
+	        .ToList();
+
+	    var targets = windows
+	        .GroupBy(window => window.ProcessId)
+	        .Select(group => group.First())
+	        .ToList();
+
+	    if (targets.Count == 0)
+	    {
+	        MessageBox.Show(
+	            AppStrings.Get("ForceKillNoWindows"),
+	            Program.AppName,
+	            MessageBoxButtons.OK,
+	            MessageBoxIcon.Information);
+	        return;
+	    }
+
+	    int killed = 0;
+	    int skipped = 0;
+
+	    foreach (WindowInfo window in targets)
+	    {
+	        try
+	        {
+	            using Process process = Process.GetProcessById(window.ProcessId);
+	            if (process.HasExited ||
+	                ProtectedApps.Contains(process.ProcessName) ||
+	                !string.Equals(process.ProcessName, window.ProcessName, StringComparison.OrdinalIgnoreCase))
+	            {
+	                skipped++;
+	                continue;
+	            }
+
+	            process.Kill();
+	            killed++;
+	        }
+	        catch
+	        {
+	            // Processus déjà terminé, inaccessible ou protégé par Windows.
+	            skipped++;
+	        }
+	    }
+
+	    MessageBox.Show(
+	        string.Format(AppStrings.Get("ForceKillResult"), killed, skipped),
+	        Program.AppName,
+	        MessageBoxButtons.OK,
+	        skipped > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+	}
+
 	internal static void RunQuickCloseAll(bool confirmBeforeClose = true)
 	{
 	    // Le raccourci doit disposer d'une boucle de messages WinForms pour
