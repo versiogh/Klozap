@@ -2699,7 +2699,7 @@ private async Task BringWindowToFront(WindowInfo window)
 	}
 
 
-    private void RefreshApps()
+    internal void RefreshApps()
 	{
 	    if (closingInProgress)
 	        return;
