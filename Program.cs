@@ -2330,6 +2330,20 @@ private async Task BringWindowToFront(WindowInfo window)
                 form.ShowDialog();
             else
                 form.ShowDialog(owner);
+
+            if (!string.IsNullOrWhiteSpace(form.SnapshotPathToRestore))
+            {
+                string snapshotPath = form.SnapshotPathToRestore;
+                if (owner is MainForm mainForm && !mainForm.IsDisposed)
+                {
+                    mainForm.BeginInvoke(new Action(async () =>
+                        await mainForm.RestoreSnapshotAsync(snapshotPath)));
+                }
+                else
+                {
+                    SnapshotShortcutRestoreForm.Run(snapshotPath, settings);
+                }
+            }
 	    }
 	    catch (Exception ex)
 	    {
@@ -2341,6 +2355,67 @@ private async Task BringWindowToFront(WindowInfo window)
 	    }
 	}
 
+	private async Task RestoreSnapshotAsync(string snapshotPath)
+	{
+	    try
+	    {
+	        SnapshotValidationResult validation = SnapshotRestoreService.LoadAndValidate(snapshotPath);
+	        SnapshotRestoreExecutionResult result = await ActivityIndicatorForm.RunAsync(
+	            this,
+	            AppStrings.Get("ActivityRestoringSnapshot"),
+	            async () =>
+	            {
+	                HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
+	                SnapshotRestoreExecutionResult execution = SnapshotRestoreService.StartEntries(validation.Snapshot);
+	                await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
+	                return execution;
+	            });
+
+	        List<string> details = result.Items.Select(item => item.Ignored
+	            ? string.Format(AppStrings.Get("SnapshotRestoreItemIgnored"), item.Description)
+	            : item.Started
+	                ? string.Format(AppStrings.Get("SnapshotRestoreItemSuccess"), item.Description)
+	                : string.Format(AppStrings.Get("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
+	            .ToList();
+
+	        string summary = string.Format(
+	            AppStrings.Get("SnapshotRestoreResultSummary"),
+	            result.StartedCount,
+	            result.FailedCount,
+	            result.IgnoredCount);
+
+	        string message = result.Items.Count == 0
+	            ? AppStrings.Get("SnapshotRestoreNoActions")
+	            : string.Format(
+	                AppStrings.Get("SnapshotRestoreResultDetails"),
+	                summary,
+	                string.Join(Environment.NewLine, details));
+
+	        MessageBox.Show(
+	            this,
+	            message,
+	            AppStrings.Get("SnapshotRestoreResultTitle"),
+	            MessageBoxButtons.OK,
+	            result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+	    }
+	    catch (Exception ex)
+	    {
+	        if (!IsDisposed && !Disposing && IsHandleCreated)
+	        {
+	            MessageBox.Show(
+	                this,
+	                string.Format(AppStrings.Get("SnapshotManageValidationError"), ex.Message),
+	                AppStrings.Get("SnapshotManageErrorTitle"),
+	                MessageBoxButtons.OK,
+	                MessageBoxIcon.Error);
+	        }
+	    }
+	    finally
+	    {
+	        if (!IsDisposed && !Disposing)
+	            RefreshApps();
+	    }
+	}
 
 	internal static void RunQuickInventory()
 	{
