@@ -181,7 +181,6 @@ internal sealed class SnapshotSelectionForm : Form
             int lineStartX = e.RowBounds.Left
                 + grid.Columns["Include"].Width
                 + grid.Columns["Document"].Width
-                + grid.Columns["Alias"].Width
                 + 8;
             int y = e.RowBounds.Top + (e.RowBounds.Height / 2);
             e.Graphics.DrawLine(separatorPen, lineStartX, y, e.RowBounds.Right - 4, y);
