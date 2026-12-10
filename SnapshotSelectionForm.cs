@@ -14,6 +14,8 @@ internal sealed class SnapshotSelectionForm : Form
     private readonly Label statusLabel = new();
     private bool updatingChecks;
 
+    internal string? SnapshotPathToRestore { get; private set; }
+
     internal SnapshotSelectionForm(
         IReadOnlyList<SnapshotCandidate> candidates,
         Func<string, string> getText,
@@ -285,8 +287,11 @@ internal sealed class SnapshotSelectionForm : Form
         copyButton.Click += (_, _) => ConfirmSnapshotAction();
         manageButton.Click += (_, _) =>
         {
-            using SnapshotManagementForm form = new(getText, settings);
+            using SnapshotManagementForm form = new(getText, settings, path => SnapshotPathToRestore = path);
             form.ShowDialog(this);
+
+            if (!string.IsNullOrWhiteSpace(SnapshotPathToRestore))
+                Close();
         };
         closeButton.Click += (_, _) => Close();
 
