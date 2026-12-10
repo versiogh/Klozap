@@ -408,6 +408,9 @@
   <data name="SnapshotColumnDocument" xml:space="preserve">
     <value>Document</value>
   </data>
+  <data name="SnapshotColumnAlias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
   <data name="SnapshotColumnApplication" xml:space="preserve">
     <value>Application</value>
   </data>
@@ -659,7 +662,7 @@ For processes that also have identified documents, you can back up those documen
     <value>Confirm restoration</value>
   </data>
   <data name="SnapshotRestoreConfirmMessage" xml:space="preserve">
-    <value>Klozap will attempt to reopen identified documents and relaunch applications from the snapshot. Windows will not be repositioned yet. Continue?</value>
+    <value>Klozap will attempt to reopen identified documents and relaunch applications from the snapshot. Continue?</value>
   </data>
   <data name="SnapshotRestoreResultTitle" xml:space="preserve">
     <value>Restoration result</value>
