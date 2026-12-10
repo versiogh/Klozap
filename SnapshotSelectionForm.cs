@@ -379,11 +379,7 @@ internal sealed class SnapshotSelectionForm : Form
         RegisterOutsideGridMouseDown(this);
         ApplySnapshotTheme(footer);
         PositionToolbar();
-        Shown += (_, _) =>
-        {
-            if (!hasSavedBounds)
-                FitHeightToRows();
-        };
+        Shown += (_, _) => FitHeightToRows();
         AcceptButton = copyButton;
         CancelButton = closeButton;
 
@@ -490,9 +486,12 @@ internal sealed class SnapshotSelectionForm : Form
         int nonClientHeight = Height - ClientSize.Height;
         int maxClientHeight = Math.Max(200, workingArea.Height - nonClientHeight - 20);
         ClientSize = new Size(ClientSize.Width, Math.Min(desiredClientHeight, maxClientHeight));
-        Location = new Point(
-            workingArea.Left + (workingArea.Width - Width) / 2,
-            workingArea.Top + (workingArea.Height - Height) / 2);
+        if (!hasSavedBounds)
+        {
+            Location = new Point(
+                workingArea.Left + (workingArea.Width - Width) / 2,
+                workingArea.Top + (workingArea.Height - Height) / 2);
+        }
     }
 
     private bool IsDarkTheme =>
