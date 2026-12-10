@@ -407,6 +407,9 @@
   <data name="SnapshotColumnDocument" xml:space="preserve">
     <value>Document</value>
   </data>
+  <data name="SnapshotColumnAlias" xml:space="preserve">
+    <value>Alias</value>
+  </data>
   <data name="SnapshotColumnApplication" xml:space="preserve">
     <value>Application</value>
   </data>
@@ -658,7 +661,7 @@ Néanmoins, pour les processus possédant également des documents identifiés, 
     <value>Confirmer la restauration</value>
   </data>
   <data name="SnapshotRestoreConfirmMessage" xml:space="preserve">
-    <value>Klozap va tenter de rouvrir les documents identifiés et de relancer les applications du snapshot. Les fenêtres ne seront pas encore repositionnées. Continuer ?</value>
+    <value>Klozap va tenter de rouvrir les documents identifiés et de relancer les applications du snapshot. Continuer ?</value>
   </data>
   <data name="SnapshotRestoreResultTitle" xml:space="preserve">
     <value>Résultat de la restauration</value>
