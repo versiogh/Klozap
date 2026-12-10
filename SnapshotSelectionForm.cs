@@ -79,9 +79,18 @@ internal sealed class SnapshotSelectionForm : Form
 
         grid.Columns.Add(new DataGridViewTextBoxColumn
         {
+            Name = "Alias",
+            HeaderText = getText("SnapshotColumnAlias"),
+            Width = 140,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable
+        });
+
+        grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
             Name = "Application",
             HeaderText = getText("SnapshotColumnApplication"),
-            Width = 150,
+            Width = 140,
             ReadOnly = true,
             SortMode = DataGridViewColumnSortMode.NotSortable
         });
@@ -127,6 +136,7 @@ internal sealed class SnapshotSelectionForm : Form
                     : "SnapshotApplicationsGroup"),
                 "",
                 "",
+                "",
                 "");
 
             DataGridViewRow sectionRow = grid.Rows[sectionIndex];
@@ -146,10 +156,12 @@ internal sealed class SnapshotSelectionForm : Form
                     : getText("SnapshotApplicationOnly");
 
                 string path = candidate.DocumentPath ?? candidate.ExecutablePath ?? string.Empty;
+                string alias = GetCandidateAlias(candidate);
 
                 int rowIndex = grid.Rows.Add(
                     false,
                     displayName,
+                    alias,
                     candidate.ProcessName,
                     candidate.WindowTitle,
                     path);
@@ -169,6 +181,7 @@ internal sealed class SnapshotSelectionForm : Form
             int lineStartX = e.RowBounds.Left
                 + grid.Columns["Include"].Width
                 + grid.Columns["Document"].Width
+                + grid.Columns["Alias"].Width
                 + 8;
             int y = e.RowBounds.Top + (e.RowBounds.Height / 2);
             e.Graphics.DrawLine(separatorPen, lineStartX, y, e.RowBounds.Right - 4, y);
@@ -402,6 +415,25 @@ internal sealed class SnapshotSelectionForm : Form
 
         foreach (Control child in control.Controls)
             RegisterOutsideGridMouseDown(child);
+    }
+
+    private string GetCandidateAlias(SnapshotCandidate candidate)
+    {
+        string executablePath = candidate.ExecutablePath ?? candidate.ProcessName;
+        try
+        {
+            executablePath = System.IO.Path.GetFullPath(executablePath);
+        }
+        catch
+        {
+            // Use the process name when the executable path is unavailable.
+        }
+
+        string key = executablePath.ToUpperInvariant() + "\n" + candidate.WindowTitle;
+        return settings.CustomWindowNames.TryGetValue(key, out string? alias)
+            && !string.IsNullOrWhiteSpace(alias)
+                ? alias
+                : string.Empty;
     }
 
     private void RestoreSnapshotBounds()
