@@ -329,6 +329,11 @@ private void RestoreManagementBounds()
                 getText("SnapshotRestoreResultTitle"),
                 MessageBoxButtons.OK,
                 result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+
+            // Refresh the owning main window only after the user dismisses
+            // the restoration result dialog.
+            if (Owner is MainForm mainForm && !mainForm.IsDisposed)
+                mainForm.RefreshApps();
         }
         catch (Exception ex)
         {
