@@ -15,11 +15,13 @@ internal sealed class SnapshotManagementForm : Form
     private readonly Button shortcutButton = new();
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly string theme;
+    private readonly Action<string> restoreRequested;
 
-    internal SnapshotManagementForm(Func<string, string> getText, AppSettings settings)
+    internal SnapshotManagementForm(Func<string, string> getText, AppSettings settings, Action<string> restoreRequested)
     {
         this.getText = getText;
         this.settings = settings;
+        this.restoreRequested = restoreRequested;
         theme = settings.Theme;
         TopMost = settings.AlwaysOnTop;
 
@@ -66,7 +68,7 @@ internal sealed class SnapshotManagementForm : Form
         ConfigureIconButton(restoreButton, "restore.png", "restoreb.png", getText("SnapshotManageRestoreTooltip"));
         restoreButton.AccessibleName = getText("SnapshotManageRestore");
         restoreButton.Enabled = false;
-        restoreButton.Click += async (_, _) => await RestoreSelectedSnapshotAsync();
+        restoreButton.Click += (_, _) => RequestRestoreSelectedSnapshot();
 
         ConfigureIconButton(shortcutButton, "link.png", "linkb.png", getText("SnapshotManageShortcutTooltip"));
         shortcutButton.AccessibleName = getText("SnapshotManageShortcut");
@@ -261,7 +263,7 @@ private void RestoreManagementBounds()
         shortcutButton.Enabled = selectedCount == 1;
     }
 
-    private async Task RestoreSelectedSnapshotAsync()
+    private void RequestRestoreSelectedSnapshot()
     {
         if (snapshotsList.SelectedItems.Count != 1)
             return;
@@ -291,53 +293,11 @@ private void RestoreManagementBounds()
             if (answer != DialogResult.Yes)
                 return;
 
-            restoreButton.Enabled = false;
-            SnapshotRestoreExecutionResult result = await ActivityIndicatorForm.RunAsync(
-                this,
-                getText("ActivityRestoringSnapshot"),
-                async () =>
-                {
-                    HashSet<IntPtr> existingWindowHandles = SnapshotWindowRestorer.CaptureExistingWindowHandles();
-                    SnapshotRestoreExecutionResult execution = SnapshotRestoreService.StartEntries(validation.Snapshot);
-                    await SnapshotWindowRestorer.RestoreNewWindowsAsync(validation.Snapshot, existingWindowHandles);
-                    return execution;
-                });
-
-            List<string> details = result.Items.Select(item => item.Ignored
-                ? string.Format(getText("SnapshotRestoreItemIgnored"), item.Description)
-                : item.Started
-                    ? string.Format(getText("SnapshotRestoreItemSuccess"), item.Description)
-                    : string.Format(getText("SnapshotRestoreItemFailure"), item.Description, item.Error ?? string.Empty))
-                .ToList();
-
-            string summary = string.Format(
-                getText("SnapshotRestoreResultSummary"),
-                result.StartedCount,
-                result.FailedCount,
-                result.IgnoredCount);
-
-            string message = result.Items.Count == 0
-                ? getText("SnapshotRestoreNoActions")
-                : string.Format(
-                    getText("SnapshotRestoreResultDetails"),
-                    summary,
-                    string.Join(Environment.NewLine, details));
-
-            MessageBox.Show(
-                this,
-                message,
-                getText("SnapshotRestoreResultTitle"),
-                MessageBoxButtons.OK,
-                result.FailedCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
-
-            // Refresh the owning main window only after the user dismisses
-            // the restoration result dialog.
-            if (Owner is MainForm mainForm && !mainForm.IsDisposed)
-                mainForm.RefreshApps();
+            restoreRequested(path);
+            Close();
         }
         catch (Exception ex)
         {
-            // La fenêtre peut avoir été fermée pendant l'attente de création des fenêtres restaurées.
             if (!IsDisposed && !Disposing && IsHandleCreated)
             {
                 MessageBox.Show(
@@ -348,12 +308,8 @@ private void RestoreManagementBounds()
                     MessageBoxIcon.Error);
             }
         }
-        finally
-        {
-            if (!IsDisposed && !Disposing)
-                UpdateButtons();
-        }
     }
+
 
     private void EditSelectedSnapshot()
     {
