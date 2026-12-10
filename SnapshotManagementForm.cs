@@ -94,7 +94,7 @@ internal sealed class SnapshotManagementForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Padding = new Padding(4),
+            Padding = new Padding(4, 1, 4, 7),
             Margin = new Padding(0)
         };
         buttons.Controls.Add(editButton);
