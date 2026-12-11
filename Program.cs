@@ -2101,141 +2101,49 @@ private async Task BringWindowToFront(WindowInfo window)
 	
 	private void ApplyTheme()
 	{
-	    switch (settings.Theme)
-	    {
-	        case AppTheme.White:
-	            BackColor = SystemColors.Control;
-	            ForeColor = SystemColors.ControlText;
-	
-	            grid.BackgroundColor = SystemColors.Window;
-	            grid.DefaultCellStyle.BackColor = SystemColors.Window;
-	            grid.DefaultCellStyle.ForeColor = SystemColors.WindowText;
-	            grid.DefaultCellStyle.SelectionBackColor = SystemColors.Highlight;
-	            grid.DefaultCellStyle.SelectionForeColor = SystemColors.HighlightText;
-	
-	            grid.EnableHeadersVisualStyles = true;
-	            break;
-	
-	        case AppTheme.Dark:
-	            BackColor = AppTheme.DarkBackColor;
-	            ForeColor = AppTheme.DarkForeColor;
-	
-	            grid.BackgroundColor = AppTheme.DarkBackColor;
-	            grid.DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
-	            grid.DefaultCellStyle.ForeColor = AppTheme.DarkForeColor;
-	            grid.DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
-	            grid.DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
-	
-	            grid.EnableHeadersVisualStyles = false;
-	            grid.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.DarkBackColor;
-	            grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.DarkForeColor;
-	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.DarkBackColor;
-	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
-	            break;
-	
-	        case AppTheme.Dracula:
-	            BackColor = AppTheme.DraculaBackColor;
-	            ForeColor = AppTheme.DraculaForeColor;
-	
-	            grid.BackgroundColor = AppTheme.DraculaBackColor;
-	            grid.DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
-	            grid.DefaultCellStyle.ForeColor = AppTheme.DraculaWindowColor;
-	            grid.DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
-	            grid.DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
-	
-	            grid.EnableHeadersVisualStyles = false;
-	            grid.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
-	            grid.ColumnHeadersDefaultCellStyle.ForeColor = AppTheme.DraculaForeColor;
-	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = AppTheme.DraculaBackColor;
-	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = AppTheme.DraculaForeColor;
-	            break;
-	
-	        default: // Light : apparence actuelle
-	            BackColor = Color.FromArgb(225, 225, 225);
-	            ForeColor = SystemColors.ControlText;
-	
-	            grid.BackgroundColor = Color.FromArgb(235, 235, 235);
-	            grid.DefaultCellStyle.BackColor = Color.FromArgb(227, 227, 227);
-	            grid.DefaultCellStyle.ForeColor = SystemColors.ControlText;
-	            grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(188, 220, 244);
-	            grid.DefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
-	
-	            grid.EnableHeadersVisualStyles = false;
-	            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(225, 225, 225);
-	            grid.ColumnHeadersDefaultCellStyle.ForeColor = SystemColors.ControlText;
-	            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(121, 190, 250);
-	            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = SystemColors.ControlText;
-	            break;
-	    }
-	
+	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+
+	    BackColor = palette.FormBackColor;
+	    ForeColor = palette.ForeColor;
+
+	    grid.BackgroundColor = palette.GridBackColor;
+	    grid.DefaultCellStyle.BackColor = palette.RowBackColor;
+	    grid.DefaultCellStyle.ForeColor = palette.WindowTextColor;
+	    grid.DefaultCellStyle.SelectionBackColor = palette.SelectionBackColor;
+	    grid.DefaultCellStyle.SelectionForeColor = palette.SelectionForeColor;
+
+	    grid.EnableHeadersVisualStyles = palette.UseSystemHeaderVisualStyles;
+	    grid.ColumnHeadersDefaultCellStyle.BackColor = palette.HeaderBackColor;
+	    grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.HeaderForeColor;
+	    grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = palette.HeaderSelectionBackColor;
+	    grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = palette.HeaderSelectionForeColor;
+
 	    foreach (Control control in Controls)
 	        ApplyThemeToControl(control);
-	
+
 	    ApplyToolbarIcons();
-	
+
 	    Invalidate(true);
 	    grid.Invalidate(true);
 	}
-			
-			
-		
+
 	private void ApplyThemeToControl(Control control)
 	{
-	    switch (settings.Theme)
+	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+
+	    if (control is Panel or FlowLayoutPanel)
 	    {
-	        case AppTheme.Dark:
-	            if (control is Panel or FlowLayoutPanel)
-	            {
-	                control.BackColor = AppTheme.DarkBackColor;
-	                control.ForeColor = AppTheme.DarkForeColor;
-	            }
-	            else if (control is Label)
-	            {
-	                control.ForeColor = AppTheme.DarkForeColor;
-	            }
-	            break;
-	
-	        case AppTheme.Dracula:
-	            if (control is Panel or FlowLayoutPanel)
-	            {
-	                control.BackColor = AppTheme.DraculaBackColor;
-	                control.ForeColor = AppTheme.DraculaForeColor;
-	            }
-	            else if (control is Label)
-	            {
-	                control.ForeColor = AppTheme.DraculaForeColor;
-	            }
-	            break;
-	
-	        case AppTheme.White:
-	            if (control is Panel or FlowLayoutPanel)
-	            {
-	                control.BackColor = SystemColors.Control;
-	                control.ForeColor = SystemColors.ControlText;
-	            }
-	            else if (control is Label)
-	            {
-	                control.ForeColor = SystemColors.ControlText;
-	            }
-	            break;
-	
-	        default: // Light : apparence actuelle
-	            if (control is Panel or FlowLayoutPanel)
-	            {
-	                control.BackColor = Color.FromArgb(225, 225, 225);
-	                control.ForeColor = SystemColors.ControlText;
-	            }
-	            else if (control is Label)
-	            {
-	                control.ForeColor = SystemColors.ControlText;
-	            }
-	            break;
+	        control.BackColor = palette.FormBackColor;
+	        control.ForeColor = palette.ForeColor;
 	    }
-	
+	    else if (control is Label)
+	    {
+	        control.ForeColor = palette.ForeColor;
+	    }
+
 	    foreach (Control child in control.Controls)
 	        ApplyThemeToControl(child);
 	}
-	
 	
 	private static List<WindowInfo> EnumerateEligibleWindows(
 	    Exclusions exclusions)
@@ -2883,20 +2791,11 @@ private async Task BringWindowToFront(WindowInfo window)
             groupRow.Tag = new GroupInfo(group.Key);
             groupRow.DefaultCellStyle.Font = groupFont;
 
-           if (settings.Theme == AppTheme.Dark)
-           {
-               groupRow.DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
-               groupRow.DefaultCellStyle.ForeColor = AppTheme.DarkProcessColor;
-               groupRow.DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
-               groupRow.DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
-           }
-           else if (settings.Theme == AppTheme.Dracula)
-           {
-               groupRow.DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
-               groupRow.DefaultCellStyle.ForeColor = AppTheme.DraculaProcessColor;
-               groupRow.DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
-               groupRow.DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
-           }
+            AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+            groupRow.DefaultCellStyle.BackColor = palette.RowBackColor;
+            groupRow.DefaultCellStyle.ForeColor = palette.ProcessTextColor;
+            groupRow.DefaultCellStyle.SelectionBackColor = palette.SelectionBackColor;
+            groupRow.DefaultCellStyle.SelectionForeColor = palette.SelectionForeColor;
 
             // Aucun fond bleu : la ligne de groupe conserve
             // le fond et les couleurs standards de la grille.
@@ -2916,20 +2815,11 @@ private async Task BringWindowToFront(WindowInfo window)
                 "");
 		
 		    grid.Rows[index].Tag = window;
-		    if (settings.Theme == AppTheme.Dark)
-		    {
-		        grid.Rows[index].DefaultCellStyle.BackColor = AppTheme.DarkGridBackColor;
-		        grid.Rows[index].DefaultCellStyle.ForeColor = AppTheme.DarkWindowColor;
-		        grid.Rows[index].DefaultCellStyle.SelectionBackColor = AppTheme.DarkSelectionBackColor;
-		        grid.Rows[index].DefaultCellStyle.SelectionForeColor = AppTheme.DarkForeColor;
-		    }
-		    else if (settings.Theme == AppTheme.Dracula)
-		    {
-		        grid.Rows[index].DefaultCellStyle.BackColor = AppTheme.DraculaBackColor;
-		        grid.Rows[index].DefaultCellStyle.ForeColor = AppTheme.DraculaWindowColor;
-		        grid.Rows[index].DefaultCellStyle.SelectionBackColor = AppTheme.DraculaSelectionColor;
-		        grid.Rows[index].DefaultCellStyle.SelectionForeColor = AppTheme.DraculaBackColor;
-		    }
+            AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+            grid.Rows[index].DefaultCellStyle.BackColor = palette.RowBackColor;
+            grid.Rows[index].DefaultCellStyle.ForeColor = palette.WindowTextColor;
+            grid.Rows[index].DefaultCellStyle.SelectionBackColor = palette.SelectionBackColor;
+            grid.Rows[index].DefaultCellStyle.SelectionForeColor = palette.SelectionForeColor;
 		    count++;
 		}
 	}
