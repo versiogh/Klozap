@@ -1036,9 +1036,7 @@ public sealed class MainForm : Form
 
         windowRefreshTimer.Tick += (_, _) =>
         {
-            if (!Visible ||
-                closingInProgress ||
-                grid.IsCurrentCellInEditMode)
+            if (!Visible || closingInProgress)
             {
                 return;
             }
