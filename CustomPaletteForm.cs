@@ -11,6 +11,7 @@ internal sealed class CustomPaletteForm : Form
     private readonly AppSettings settings;
     private readonly string currentTheme;
     private readonly TextBox nameBox = new() { Dock = DockStyle.Fill };
+    private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextBox> hexBoxes = new(StringComparer.Ordinal);
     private readonly FlowLayoutPanel colorList = new()
@@ -270,7 +271,7 @@ internal sealed class CustomPaletteForm : Form
         button.Padding = new Padding(3);
         button.AccessibleName = tooltip;
         button.UseVisualStyleBackColor = true;
-        toolTip.SetToolTip(button, tooltip);
+        buttonToolTip.SetToolTip(button, tooltip);
     }
 
     private void ChooseColor(object? sender, EventArgs e)
