@@ -133,7 +133,7 @@ internal sealed class CustomPaletteForm : Form
 
         var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Width = 360 };
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 250));
+        namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
         namePanel.Controls.Add(new Label
         {
             Text = AppStrings.Get("PaletteNameLabel"),
@@ -153,7 +153,7 @@ internal sealed class CustomPaletteForm : Form
             string label = AppStrings.Get(role.LabelKey);
             var row = new Panel
             {
-                Width = 360,
+                Width = 380,
                 Height = 38,
                 Margin = new Padding(0),
                 Padding = Padding.Empty
@@ -177,7 +177,7 @@ internal sealed class CustomPaletteForm : Form
             var button = new Button
             {
                 Text = AppStrings.Get("PaletteChooseColor"),
-                Location = new Point(240, 3),
+                Location = new Point(210, 3),
                 Size = new Size(55, 30),
                 BackColor = Color.FromArgb(GetColor(working, role.Key)),
                 UseVisualStyleBackColor = false,
@@ -190,7 +190,7 @@ internal sealed class CustomPaletteForm : Form
 
             var hexBox = new TextBox
             {
-                Location = new Point(295, 5),
+                Location = new Point(325, 5),
                 Size = new Size(55, 27),
                 MaxLength = 7,
                 PlaceholderText = "#RRGGBB",
