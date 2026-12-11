@@ -14,6 +14,7 @@ internal sealed class CustomPaletteForm : Form
     private readonly ComboBox nameBox = new() { Width = 222, Anchor = AnchorStyles.Left, DropDownStyle = ComboBoxStyle.DropDown };
     private string? selectedPaletteId;
     private bool updatingPaletteSelection;
+    private bool hasUnsavedChanges;
     private Button? deleteButton;
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
@@ -100,6 +101,7 @@ internal sealed class CustomPaletteForm : Form
     {
         this.settings = settings;
         this.currentTheme = currentTheme;
+        FormClosing += ConfirmAbandonChanges;
 
         Text = AppStrings.Get("PaletteEditorTitle");
         StartPosition = FormStartPosition.CenterParent;
@@ -270,10 +272,15 @@ internal sealed class CustomPaletteForm : Form
             if (!settings.CustomPalettes.TryGetValue(choice.Id, out CustomPaletteSettings? selected)) return;
             selectedPaletteId = choice.Id;
             CopyPalette(selected, working);
+            hasUnsavedChanges = false;
             foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
             UpdatePaletteActionButtons();
         };
-        nameBox.TextUpdate += (_, _) => UpdatePaletteActionButtons();
+        nameBox.TextUpdate += (_, _) =>
+        {
+            hasUnsavedChanges = true;
+            UpdatePaletteActionButtons();
+        };
         UpdatePaletteActionButtons();
         AcceptButton = save;
         CancelButton = cancel;
@@ -392,6 +399,8 @@ internal sealed class CustomPaletteForm : Form
                 (int)((chooseColor.rgbResult >> 8) & 0xFF),
                 (int)((chooseColor.rgbResult >> 16) & 0xFF));
 
+            if (GetColor(working, key) != selected.ToArgb())
+                hasUnsavedChanges = true;
             SetColor(working, key, selected.ToArgb());
             UpdateColorControls(key, selected);
         }
@@ -416,6 +425,8 @@ internal sealed class CustomPaletteForm : Form
         }
 
         Color color = Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        if (GetColor(working, key) != color.ToArgb())
+            hasUnsavedChanges = true;
         SetColor(working, key, color.ToArgb());
         box.BackColor = SystemColors.Window;
         UpdateColorControls(key, color);
@@ -439,6 +450,23 @@ internal sealed class CustomPaletteForm : Form
     private static string FormatHex(Color color, bool includeHash) =>
         (includeHash ? "#" : "") + $"{color.R:X2}{color.G:X2}{color.B:X2}";
 
+    private void ConfirmAbandonChanges(object? sender, FormClosingEventArgs e)
+    {
+        if (!hasUnsavedChanges)
+            return;
+
+        DialogResult answer = MessageBox.Show(
+            this,
+            AppStrings.Get("PaletteAbandonChangesConfirm"),
+            AppStrings.Get("PaletteEditorTitle"),
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+
+        if (answer != DialogResult.Yes)
+            e.Cancel = true;
+    }
+
     private void SavePalette(object? sender, EventArgs e)
     {
         string name = nameBox.Text.Trim();
@@ -459,6 +487,7 @@ internal sealed class CustomPaletteForm : Form
         settings.Theme = AppTheme.CustomPrefix + id;
         settings.CustomPalettes.Remove("__KlozapPreview__");
         settings.Save();
+        hasUnsavedChanges = false;
         DialogResult = DialogResult.OK;
         Close();
     }
@@ -479,6 +508,7 @@ internal sealed class CustomPaletteForm : Form
         CopyPalette(FromPalette(AppTheme.GetPalette("Light", settings)), working);
         nameBox.Text = AppStrings.Get("PaletteDefaultName");
         settings.Save();
+        hasUnsavedChanges = false;
         PopulatePaletteNames(null);
         foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
     }
