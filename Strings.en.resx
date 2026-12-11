@@ -750,4 +750,25 @@ Details:
   <data name="HelpSnapshotShortcutText" xml:space="preserve"><value>A snapshot shortcut points to a specific snapshot file. If you rename the snapshot in Klozap, recreate its shortcut: the old shortcut may still point to the previous file name and may no longer find the snapshot.</value></data>
   <data name="HelpSettingsHeading" xml:space="preserve"><value>Interface settings</value></data>
   <data name="HelpSettingsText" xml:space="preserve"><value>You can choose the theme (White, Light, Dark, or Dracula), language (French or English), font size, displayed columns, and whether the window stays on top. Preferences and exclusions are retained between runs.</value></data>
+  <data name="PaletteCustomize" xml:space="preserve"><value>Customize colors…</value></data>
+  <data name="PaletteEditorTitle" xml:space="preserve"><value>Custom palette</value></data>
+  <data name="PaletteDefaultName" xml:space="preserve"><value>My palette</value></data>
+  <data name="PaletteNameLabel" xml:space="preserve"><value>Palette name:</value></data>
+  <data name="PaletteChooseColor" xml:space="preserve"><value>Choose…</value></data>
+  <data name="PaletteSave" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="PaletteNameRequired" xml:space="preserve"><value>Enter a name for this palette.</value></data>
+  <data name="PaletteRoleForm" xml:space="preserve"><value>Main window background</value></data>
+  <data name="PaletteRoleText" xml:space="preserve"><value>General text</value></data>
+  <data name="PaletteRoleGrid" xml:space="preserve"><value>List background</value></data>
+  <data name="PaletteRoleRow" xml:space="preserve"><value>Row background</value></data>
+  <data name="PaletteRoleWindowText" xml:space="preserve"><value>Window text</value></data>
+  <data name="PaletteRoleProcessText" xml:space="preserve"><value>Process group text</value></data>
+  <data name="PaletteRoleSelectionBack" xml:space="preserve"><value>Selection background</value></data>
+  <data name="PaletteRoleSelectionText" xml:space="preserve"><value>Selection text</value></data>
+  <data name="PaletteRoleHeaderBack" xml:space="preserve"><value>Header background</value></data>
+  <data name="PaletteRoleHeaderText" xml:space="preserve"><value>Header text</value></data>
+  <data name="PaletteRoleHeaderSelectionBack" xml:space="preserve"><value>Header selection background</value></data>
+  <data name="PaletteRoleHeaderSelectionText" xml:space="preserve"><value>Header selection text</value></data>
+  <data name="PaletteRoleBorder" xml:space="preserve"><value>Borders</value></data>
 </root>
