@@ -36,8 +36,8 @@ internal sealed class CustomPaletteManagementForm : Form
 
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Anchor = AnchorStyles.None };
         var edit = MakeButton("edit.png", "editb.png", "PaletteManageEditTooltip", (_, _) => EditSelected());
-        var rename = MakeButton("rename.png", "renameb.png", "PaletteManageRenameTooltip", (_, _) => RenameSelected());
-        var duplicate = MakeButton("copy.png", "copyb.png", "PaletteManageDuplicateTooltip", (_, _) => DuplicateSelected());
+        var rename = MakeButton("edit.png", "editb.png", "PaletteManageRenameTooltip", (_, _) => RenameSelected());
+        var duplicate = MakeButton("overview.png", "overviewb.png", "PaletteManageDuplicateTooltip", (_, _) => DuplicateSelected());
         var delete = MakeButton("minus.png", "minusb.png", "PaletteManageDeleteTooltip", (_, _) => DeleteSelected());
         var close = MakeButton("cancel.png", "cancelb.png", "PaletteManageCloseTooltip", (_, _) => Close());
         footer.Controls.AddRange(new Control[] { edit, rename, duplicate, delete, close });
