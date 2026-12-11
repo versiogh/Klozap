@@ -653,7 +653,20 @@ public sealed class MainForm : Form
 		themeMenu.DropDownItems.Add(lightThemeItem);
 		themeMenu.DropDownItems.Add(darkThemeItem);
 		themeMenu.DropDownItems.Add(draculaThemeItem);
-		
+        themeMenu.DropDownItems.Add(new ToolStripSeparator());
+        var customPaletteItem = new ToolStripMenuItem(AppStrings.Get("PaletteCustomize"));
+        customPaletteItem.Click += (_, _) =>
+        {
+            using var editor = new CustomPaletteForm(settings, settings.Theme);
+            if (editor.ShowDialog(this) == DialogResult.OK)
+            {
+                ApplyTheme();
+                ApplyFontSize(settings.FontSize);
+                RefreshApps();
+            }
+        };
+        themeMenu.DropDownItems.Add(customPaletteItem);
+
 		void ChangeTheme(string theme)
 		{
 		    if (settings.Theme == theme)
