@@ -101,8 +101,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(520, 650);
-        Size = new Size(540, 700);
+        MinimumSize = new Size(520, 620);
+        Size = new Size(540, 620);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -128,7 +128,7 @@ internal sealed class CustomPaletteForm : Form
             Padding = new Padding(8)
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true };
@@ -144,7 +144,10 @@ internal sealed class CustomPaletteForm : Form
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
 
-        colorList.Size = new Size(480, 500);
+        colorList.Size = new Size(480, 455);
+        colorList.AutoSize = true;
+        colorList.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        colorList.Dock = DockStyle.Top;
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -168,6 +171,8 @@ internal sealed class CustomPaletteForm : Form
                 AutoSize = false,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
+                ForeColor = Color.FromArgb(working.ForeColor),
+                BackColor = Color.Transparent,
                 Margin = new Padding(3, 6, 3, 2)
             }, 0, 0);
 
@@ -217,7 +222,7 @@ internal sealed class CustomPaletteForm : Form
             FlowDirection = FlowDirection.RightToLeft,
             AutoSize = true,
             WrapContents = false,
-            Padding = new Padding(0, 8, 0, 0)
+            Padding = new Padding(0, 2, 0, 0)
         };
         bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
         var save = new Button();
