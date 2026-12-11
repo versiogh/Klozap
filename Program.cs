@@ -712,7 +712,14 @@ public sealed class MainForm : Form
             {
                 settings.CustomPalettes.Remove("__KlozapPreview__");
                 if (editor.DialogResult != DialogResult.OK)
-                    settings.Theme = originalTheme;
+                {
+                    bool originalPaletteStillExists =
+                        !originalTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) ||
+                        settings.CustomPalettes.ContainsKey(originalTheme.Substring(AppTheme.CustomPrefix.Length));
+                    settings.Theme = originalPaletteStillExists ? originalTheme : "Light";
+                    if (!originalPaletteStillExists)
+                        settings.ActiveCustomPaletteId = null;
+                }
 
                 ApplyTheme();
                 ApplyFontSize(settings.FontSize);
