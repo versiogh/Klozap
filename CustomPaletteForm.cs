@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace CloseAllApps;
@@ -39,6 +40,53 @@ internal sealed class CustomPaletteForm : Form
     };
 
     private readonly CustomPaletteSettings working;
+
+    private delegate IntPtr ChooseColorHookProc(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct NativeChooseColor
+    {
+        public int lStructSize;
+        public IntPtr hwndOwner;
+        public IntPtr hInstance;
+        public uint rgbResult;
+        public IntPtr lpCustColors;
+        public uint Flags;
+        public IntPtr lCustData;
+        [MarshalAs(UnmanagedType.FunctionPtr)]
+        public ChooseColorHookProc? lpfnHook;
+        public IntPtr lpTemplateName;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("comdlg32.dll", EntryPoint = "ChooseColorW", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ChooseColor(ref NativeChooseColor chooseColor);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    private const uint CcFullOpen = 0x00000002;
+    private const uint CcEnableHook = 0x00000010;
+    private const uint CcAnyColor = 0x00000100;
+    private const uint WmInitDialog = 0x0110;
+    private const uint SwpNoSize = 0x0001;
+    private static readonly IntPtr HwndTop = IntPtr.Zero;
+    private static readonly IntPtr HwndTopMost = new(-1);
 
     public CustomPaletteForm(AppSettings settings, string currentTheme)
     {
@@ -157,18 +205,70 @@ internal sealed class CustomPaletteForm : Form
         if (sender is not Button button || button.Tag is not string key)
             return;
 
-        using var dialog = new ColorDialog
+        int customColorsSize = 16 * sizeof(int);
+        IntPtr customColors = Marshal.AllocHGlobal(customColorsSize);
+        try
         {
-            Color = Color.FromArgb(GetColor(working, key)),
-            FullOpen = true,
-            AnyColor = true
-        };
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-            return;
+            for (int i = 0; i < 16; i++)
+                Marshal.WriteInt32(customColors, i * sizeof(int), 0x00FFFFFF);
 
-        SetColor(working, key, dialog.Color.ToArgb());
-        button.BackColor = dialog.Color;
-        button.ForeColor = dialog.Color.GetBrightness() < 0.5f ? Color.White : Color.Black;
+            Color initial = Color.FromArgb(GetColor(working, key));
+            ChooseColorHookProc hook = (hWnd, message, _, _) =>
+            {
+                if (message == WmInitDialog && GetWindowRect(hWnd, out NativeRect rect))
+                {
+                    Point buttonLocation = button.PointToScreen(Point.Empty);
+                    Rectangle area = Screen.FromControl(button).WorkingArea;
+                    int width = rect.Right - rect.Left;
+                    int height = rect.Bottom - rect.Top;
+                    int x = buttonLocation.X;
+                    int y = buttonLocation.Y + button.Height + 4;
+
+                    if (y + height > area.Bottom)
+                        y = buttonLocation.Y - height - 4;
+
+                    x = Math.Clamp(x, area.Left, area.Right - width);
+                    y = Math.Clamp(y, area.Top, area.Bottom - height);
+
+                    SetWindowPos(
+                        hWnd,
+                        TopMost ? HwndTopMost : HwndTop,
+                        x,
+                        y,
+                        0,
+                        0,
+                        SwpNoSize);
+                }
+
+                return IntPtr.Zero;
+            };
+
+            NativeChooseColor chooseColor = new()
+            {
+                lStructSize = Marshal.SizeOf<NativeChooseColor>(),
+                hwndOwner = Handle,
+                rgbResult = (uint)(initial.R | (initial.G << 8) | (initial.B << 16)),
+                lpCustColors = customColors,
+                Flags = CcFullOpen | CcAnyColor | CcEnableHook,
+                lpfnHook = hook
+            };
+
+            if (!ChooseColor(ref chooseColor))
+                return;
+
+            Color selected = Color.FromArgb(
+                (int)(chooseColor.rgbResult & 0xFF),
+                (int)((chooseColor.rgbResult >> 8) & 0xFF),
+                (int)((chooseColor.rgbResult >> 16) & 0xFF));
+
+            SetColor(working, key, selected.ToArgb());
+            button.BackColor = selected;
+            button.ForeColor = selected.GetBrightness() < 0.5f ? Color.White : Color.Black;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(customColors);
+        }
     }
 
     private void SavePalette(object? sender, EventArgs e)
