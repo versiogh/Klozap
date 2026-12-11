@@ -222,10 +222,26 @@ internal sealed class CustomPaletteForm : Form
         bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
         var save = new Button();
         var preview = new Button();
+        var manage = new Button();
         var cancel = new Button { DialogResult = DialogResult.Cancel };
         ConfigureIconButton(save, "check.png", "checkb.png", AppStrings.Get("PaletteSave"), darkTheme);
         ConfigureIconButton(preview, "overview.png", "overviewb.png", AppStrings.Get("PalettePreview"), darkTheme);
+        ConfigureIconButton(manage, "snapmanage.png", "snapmanageb.png", AppStrings.Get("PaletteManageTooltip"), darkTheme);
         ConfigureIconButton(cancel, "cancel.png", "cancelb.png", AppStrings.Get("Cancel"), darkTheme);
+        manage.Click += (_, _) =>
+        {
+            using var manager = new CustomPaletteManagementForm(settings);
+            manager.ShowDialog(this);
+            if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal))
+            {
+                string id = currentTheme.Substring(AppTheme.CustomPrefix.Length);
+                if (!settings.CustomPalettes.ContainsKey(id))
+                {
+                    DialogResult = DialogResult.Cancel;
+                    Close();
+                }
+            }
+        };
         save.Click += SavePalette;
         preview.Click += (_, _) =>
         {
@@ -235,18 +251,20 @@ internal sealed class CustomPaletteForm : Form
         };
         buttons.Controls.Add(save);
         buttons.Controls.Add(preview);
+        buttons.Controls.Add(manage);
         buttons.Controls.Add(cancel);
 
         void CenterFooterButtons()
         {
             int buttonWidth = save.Width;
             int gap = 6;
-            int totalWidth = buttonWidth * 3 + gap * 2;
+            int totalWidth = buttonWidth * 4 + gap * 3;
             int x = Math.Max(0, (buttons.ClientSize.Width - totalWidth) / 2);
             int y = Math.Max(0, (buttons.ClientSize.Height - save.Height) / 2);
             save.Location = new Point(x, y);
             preview.Location = new Point(x + buttonWidth + gap, y);
-            cancel.Location = new Point(x + (buttonWidth + gap) * 2, y);
+            manage.Location = new Point(x + (buttonWidth + gap) * 2, y);
+            cancel.Location = new Point(x + (buttonWidth + gap) * 3, y);
         }
 
         buttons.Resize += (_, _) => CenterFooterButtons();
