@@ -149,7 +149,7 @@ internal sealed class CustomPaletteForm : Form
             string label = AppStrings.Get(role.LabelKey);
             var row = new TableLayoutPanel
             {
-                ColumnCount = 2,
+                ColumnCount = 3,
                 RowCount = 1,
                 Width = 350,
                 Height = 34,
@@ -157,8 +157,8 @@ internal sealed class CustomPaletteForm : Form
                 Padding = new Padding(1)
             };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 94));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 76));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
             row.Controls.Add(new Label
             {
                 Text = label,
