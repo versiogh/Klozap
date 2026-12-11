@@ -657,7 +657,21 @@ public sealed class MainForm : Form
         var customPaletteItem = new ToolStripMenuItem(AppStrings.Get("PaletteCustomize"));
         customPaletteItem.Click += (_, _) =>
         {
-            using var editor = new CustomPaletteForm(settings, settings.Theme);
+            using var editor = new CustomPaletteForm(settings, settings.Theme)
+            {
+                TopMost = TopMost,
+                StartPosition = FormStartPosition.Manual
+            };
+
+            Rectangle workingArea = Screen.FromControl(this).WorkingArea;
+            int editorX = Bounds.Right + 8;
+            if (editorX + editor.Width > workingArea.Right)
+                editorX = Bounds.Left - editor.Width - 8;
+
+            editor.Location = new Point(
+                Math.Clamp(editorX, workingArea.Left, workingArea.Right - editor.Width),
+                Math.Clamp(Bounds.Top, workingArea.Top, workingArea.Bottom - editor.Height));
+
             if (editor.ShowDialog(this) == DialogResult.OK)
             {
                 ApplyTheme();
@@ -2729,6 +2743,21 @@ private async Task BringWindowToFront(WindowInfo window)
             })
             .ToHashSet();
 
+        IntPtr currentWindowHandle = IntPtr.Zero;
+        int currentWindowProcessId = 0;
+        string? currentGroupName = null;
+        string? currentColumnName = grid.CurrentCell?.OwningColumn?.Name;
+
+        if (grid.CurrentCell?.OwningRow.Tag is WindowInfo currentWindow)
+        {
+            currentWindowHandle = currentWindow.Handle;
+            currentWindowProcessId = currentWindow.ProcessId;
+        }
+        else if (grid.CurrentCell?.OwningRow.Tag is GroupInfo currentGroup)
+        {
+            currentGroupName = currentGroup.ProcessName;
+        }
+
         int firstDisplayedRowIndex = -1;
         IntPtr firstDisplayedWindowHandle = IntPtr.Zero;
         int firstDisplayedWindowProcessId = 0;
@@ -2854,6 +2883,43 @@ private async Task BringWindowToFront(WindowInfo window)
     }
 
     UpdateGroupCheckboxes();
+
+    // Restaure la ligne active et la colonne après la reconstruction de la grille.
+    // L'actualisation ne doit ni déplacer le focus au début ni perdre la sélection.
+    DataGridViewRow? currentRow = null;
+    if (currentWindowHandle != IntPtr.Zero)
+    {
+        currentRow = grid.Rows
+            .Cast<DataGridViewRow>()
+            .FirstOrDefault(row =>
+                row.Tag is WindowInfo window &&
+                window.Handle == currentWindowHandle &&
+                window.ProcessId == currentWindowProcessId);
+    }
+    else if (!string.IsNullOrEmpty(currentGroupName))
+    {
+        currentRow = grid.Rows
+            .Cast<DataGridViewRow>()
+            .FirstOrDefault(row =>
+                row.Tag is GroupInfo group &&
+                string.Equals(group.ProcessName, currentGroupName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    grid.ClearSelection();
+    if (currentRow != null)
+    {
+        string columnName = !string.IsNullOrEmpty(currentColumnName) &&
+            grid.Columns.Contains(currentColumnName) &&
+            grid.Columns[currentColumnName].Visible
+                ? currentColumnName
+                : "App";
+        grid.CurrentCell = currentRow.Cells[columnName];
+        currentRow.Selected = true;
+    }
+    else
+    {
+        grid.CurrentCell = null;
+    }
 
     if (settings.ShowMemoryColumn)
         RefreshMemoryValues();
