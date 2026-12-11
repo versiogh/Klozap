@@ -15,6 +15,7 @@ internal sealed class CustomPaletteForm : Form
     private string? selectedPaletteId;
     private bool updatingPaletteSelection;
     private bool hasUnsavedChanges;
+    private string? pendingPaletteName;
     private Button? deleteButton;
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
@@ -124,6 +125,7 @@ internal sealed class CustomPaletteForm : Form
 
         selectedPaletteId = currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) ? currentTheme.Substring(AppTheme.CustomPrefix.Length) : null;
         nameBox.Text = selectedPaletteId != null && settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? named) ? named.Name : AppStrings.Get("PaletteDefaultName");
+        pendingPaletteName = nameBox.Text;
 
         var root = new TableLayoutPanel
         {
@@ -276,10 +278,10 @@ internal sealed class CustomPaletteForm : Form
 
             if (hasUnsavedChanges && !AskToAbandonChanges())
             {
-                string previousNameText = selectedPaletteId != null &&
-                    settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? previousPalette)
-                    ? previousPalette.Name
-                    : nameBox.Text;
+                string previousNameText = pendingPaletteName ??
+                    (selectedPaletteId != null && settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? previousPalette)
+                        ? previousPalette.Name
+                        : nameBox.Text);
 
                 updatingPaletteSelection = true;
                 try
@@ -306,6 +308,7 @@ internal sealed class CustomPaletteForm : Form
             }
 
             selectedPaletteId = choice.Id;
+            pendingPaletteName = selected.Name;
             CopyPalette(selected, working);
             hasUnsavedChanges = false;
             foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
@@ -313,6 +316,7 @@ internal sealed class CustomPaletteForm : Form
         };
         nameBox.TextUpdate += (_, _) =>
         {
+            pendingPaletteName = nameBox.Text;
             hasUnsavedChanges = true;
             UpdatePaletteActionButtons();
         };
