@@ -133,7 +133,7 @@ internal sealed class CustomPaletteForm : Form
 
         var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Width = 360 };
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 250));
         namePanel.Controls.Add(new Label
         {
             Text = AppStrings.Get("PaletteNameLabel"),
