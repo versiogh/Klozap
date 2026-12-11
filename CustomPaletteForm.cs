@@ -101,8 +101,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(520, 620);
-        Size = new Size(540, 620);
+        MinimumSize = new Size(420, 620);
+        Size = new Size(420, 620);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -153,7 +153,7 @@ internal sealed class CustomPaletteForm : Form
             string label = AppStrings.Get(role.LabelKey);
             var row = new Panel
             {
-                Width = 480,
+                Width = 380,
                 Height = 38,
                 Margin = new Padding(0),
                 Padding = Padding.Empty
@@ -166,7 +166,7 @@ internal sealed class CustomPaletteForm : Form
                 Text = label,
                 AutoSize = false,
                 Location = new Point(0, 3),
-                Size = new Size(320, 30),
+                Size = new Size(210, 30),
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = SystemColors.ControlText,
                 BackColor = Color.Transparent,
@@ -177,7 +177,7 @@ internal sealed class CustomPaletteForm : Form
             var button = new Button
             {
                 Text = AppStrings.Get("PaletteChooseColor"),
-                Location = new Point(370, 3),
+                Location = new Point(260, 3),
                 Size = new Size(55, 30),
                 BackColor = Color.FromArgb(GetColor(working, role.Key)),
                 UseVisualStyleBackColor = false,
@@ -190,7 +190,7 @@ internal sealed class CustomPaletteForm : Form
 
             var hexBox = new TextBox
             {
-                Location = new Point(425, 5),
+                Location = new Point(315, 5),
                 Size = new Size(55, 27),
                 MaxLength = 7,
                 PlaceholderText = "#RRGGBB",
