@@ -749,4 +749,25 @@ Détails :
   <data name="HelpSnapshotShortcutText" xml:space="preserve"><value>Un raccourci de snapshot pointe vers son fichier précis. Si tu renommes le snapshot dans Klozap, recrée son raccourci : l’ancien raccourci peut encore pointer vers l’ancien nom de fichier et ne plus retrouver le snapshot.</value></data>
   <data name="HelpSettingsHeading" xml:space="preserve"><value>Paramètres de l’interface</value></data>
   <data name="HelpSettingsText" xml:space="preserve"><value>Tu peux choisir le thème (White, Light, Dark ou Dracula), la langue (français ou anglais), la taille de police, l’affichage des colonnes et le maintien de la fenêtre au premier plan. Les préférences et exclusions sont conservées entre les utilisations.</value></data>
+  <data name="PaletteCustomize" xml:space="preserve"><value>Personnaliser les couleurs…</value></data>
+  <data name="PaletteEditorTitle" xml:space="preserve"><value>Palette personnalisée</value></data>
+  <data name="PaletteDefaultName" xml:space="preserve"><value>Ma palette</value></data>
+  <data name="PaletteNameLabel" xml:space="preserve"><value>Nom de la palette :</value></data>
+  <data name="PaletteChooseColor" xml:space="preserve"><value>Choisir…</value></data>
+  <data name="PaletteSave" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="PaletteNameRequired" xml:space="preserve"><value>Saisis un nom pour cette palette.</value></data>
+  <data name="PaletteRoleForm" xml:space="preserve"><value>Fond de la fenêtre principale</value></data>
+  <data name="PaletteRoleText" xml:space="preserve"><value>Texte général</value></data>
+  <data name="PaletteRoleGrid" xml:space="preserve"><value>Fond de la liste</value></data>
+  <data name="PaletteRoleRow" xml:space="preserve"><value>Fond des lignes</value></data>
+  <data name="PaletteRoleWindowText" xml:space="preserve"><value>Texte des fenêtres</value></data>
+  <data name="PaletteRoleProcessText" xml:space="preserve"><value>Texte des groupes de processus</value></data>
+  <data name="PaletteRoleSelectionBack" xml:space="preserve"><value>Fond de la sélection</value></data>
+  <data name="PaletteRoleSelectionText" xml:space="preserve"><value>Texte de la sélection</value></data>
+  <data name="PaletteRoleHeaderBack" xml:space="preserve"><value>Fond des en-têtes</value></data>
+  <data name="PaletteRoleHeaderText" xml:space="preserve"><value>Texte des en-têtes</value></data>
+  <data name="PaletteRoleHeaderSelectionBack" xml:space="preserve"><value>Fond de sélection des en-têtes</value></data>
+  <data name="PaletteRoleHeaderSelectionText" xml:space="preserve"><value>Texte de sélection des en-têtes</value></data>
+  <data name="PaletteRoleBorder" xml:space="preserve"><value>Bordures</value></data>
 </root>
