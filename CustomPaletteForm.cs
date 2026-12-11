@@ -235,7 +235,9 @@ internal sealed class CustomPaletteForm : Form
             if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal))
             {
                 string id = currentTheme.Substring(AppTheme.CustomPrefix.Length);
-                if (!settings.CustomPalettes.ContainsKey(id))
+                if (settings.CustomPalettes.ContainsKey(id))
+                    RefreshFromSettings();
+                else
                 {
                     DialogResult = DialogResult.Cancel;
                     Close();
@@ -274,6 +276,35 @@ internal sealed class CustomPaletteForm : Form
         Controls.Add(root);
         AcceptButton = save;
         CancelButton = cancel;
+    }
+
+    internal void RefreshFromSettings()
+    {
+        if (!currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal))
+            return;
+
+        string id = currentTheme.Substring(AppTheme.CustomPrefix.Length);
+        if (!settings.CustomPalettes.TryGetValue(id, out CustomPaletteSettings? saved))
+            return;
+
+        working.Name = saved.Name;
+        working.FormBackColor = saved.FormBackColor;
+        working.ForeColor = saved.ForeColor;
+        working.GridBackColor = saved.GridBackColor;
+        working.RowBackColor = saved.RowBackColor;
+        working.WindowTextColor = saved.WindowTextColor;
+        working.ProcessTextColor = saved.ProcessTextColor;
+        working.SelectionBackColor = saved.SelectionBackColor;
+        working.SelectionForeColor = saved.SelectionForeColor;
+        working.HeaderBackColor = saved.HeaderBackColor;
+        working.HeaderForeColor = saved.HeaderForeColor;
+        working.HeaderSelectionBackColor = saved.HeaderSelectionBackColor;
+        working.HeaderSelectionForeColor = saved.HeaderSelectionForeColor;
+        working.BorderColor = saved.BorderColor;
+        nameBox.Text = saved.Name;
+
+        foreach (var role in Roles)
+            UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
     }
 
     private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip, bool darkTheme)
