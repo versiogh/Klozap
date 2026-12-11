@@ -1307,7 +1307,7 @@ public sealed class MainForm : Form
 	        (settingsButton, "settings.png", "settingsb.png")
 	    };
 	
-	    bool darkTheme = settings.Theme is AppTheme.Dark or AppTheme.Dracula;
+	    bool darkTheme = AppTheme.GetPalette(settings.Theme, settings).IsDark;
 	
 	    foreach (var item in icons)
 	    {
