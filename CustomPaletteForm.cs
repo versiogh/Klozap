@@ -18,7 +18,7 @@ internal sealed class CustomPaletteForm : Form
         FlowDirection = FlowDirection.TopDown,
         WrapContents = false,
         AutoScroll = true,
-        Padding = new Padding(8)
+        Padding = new Padding(5)
     };
 
     private static readonly (string Key, string LabelKey)[] Roles =
@@ -50,8 +50,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(520, 540);
-        Size = new Size(600, 700);
+        MinimumSize = new Size(430, 500);
+        Size = new Size(470, 620);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -74,7 +74,7 @@ internal sealed class CustomPaletteForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            Padding = new Padding(10)
+            Padding = new Padding(8)
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -88,12 +88,12 @@ internal sealed class CustomPaletteForm : Form
             Text = AppStrings.Get("PaletteNameLabel"),
             AutoSize = true,
             Anchor = AnchorStyles.Left,
-            Margin = new Padding(3, 7, 10, 3)
+            Margin = new Padding(3, 6, 6, 2)
         }, 0, 0);
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
 
-        colorList.Size = new Size(540, 500);
+        colorList.Size = new Size(420, 440);
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -101,19 +101,19 @@ internal sealed class CustomPaletteForm : Form
             {
                 ColumnCount = 2,
                 RowCount = 1,
-                Width = 530,
-                Height = 38,
-                Margin = new Padding(2),
-                Padding = new Padding(2)
+                Width = 420,
+                Height = 34,
+                Margin = new Padding(1),
+                Padding = new Padding(1)
             };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 115));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
             row.Controls.Add(new Label
             {
                 Text = label,
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
-                Margin = new Padding(3, 8, 3, 3)
+                Margin = new Padding(3, 6, 3, 2)
             }, 0, 0);
 
             var button = new Button
