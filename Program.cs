@@ -2815,7 +2815,6 @@ private async Task BringWindowToFront(WindowInfo window)
                 "");
 		
 		    grid.Rows[index].Tag = window;
-            AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
             grid.Rows[index].DefaultCellStyle.BackColor = palette.RowBackColor;
             grid.Rows[index].DefaultCellStyle.ForeColor = palette.WindowTextColor;
             grid.Rows[index].DefaultCellStyle.SelectionBackColor = palette.SelectionBackColor;
