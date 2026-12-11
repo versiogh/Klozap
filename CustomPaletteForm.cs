@@ -141,7 +141,7 @@ internal sealed class CustomPaletteForm : Form
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
 
-        colorList.Size = new Size(420, 440);
+        colorList.Size = new Size(410, 440);
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -149,7 +149,7 @@ internal sealed class CustomPaletteForm : Form
             {
                 ColumnCount = 2,
                 RowCount = 1,
-                Width = 420,
+                Width = 400,
                 Height = 34,
                 Margin = new Padding(1),
                 Padding = new Padding(1)
