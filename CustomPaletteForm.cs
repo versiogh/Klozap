@@ -171,7 +171,7 @@ internal sealed class CustomPaletteForm : Form
             {
                 Dock = DockStyle.Fill,
                 MaxLength = 7,
-                Text = Color.FromArgb(GetColor(working, role.Key)).ToArgb() == 0 ? "#000000" : ColorTranslator.ToHtml(Color.FromArgb(GetColor(working, role.Key))),
+                Text = FormatHex(Color.FromArgb(GetColor(working, role.Key)), includeHash: true),
                 Margin = new Padding(2, 5, 2, 2),
                 Tag = role.Key
             };
@@ -330,10 +330,13 @@ internal sealed class CustomPaletteForm : Form
 
         if (hexBoxes.TryGetValue(key, out TextBox? box))
         {
-            box.Text = ColorTranslator.ToHtml(color);
+            box.Text = FormatHex(color, includeHash: true);
             box.BackColor = SystemColors.Window;
         }
     }
+
+    private static string FormatHex(Color color, bool includeHash) =>
+        (includeHash ? "#" : "") + $"{color.R:X2}{color.G:X2}{color.B:X2}";
 
     private void SavePalette(object? sender, EventArgs e)
     {
@@ -359,6 +362,7 @@ internal sealed class CustomPaletteForm : Form
         settings.CustomPalettes[id] = Clone(working);
         settings.ActiveCustomPaletteId = id;
         settings.Theme = AppTheme.CustomPrefix + id;
+        settings.CustomPalettes.Remove("__KlozapPreview__");
         settings.Save();
         DialogResult = DialogResult.OK;
         Close();
