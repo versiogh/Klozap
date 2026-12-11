@@ -6,6 +6,24 @@ using System.Text.Json;
 
 namespace CloseAllApps;
 
+internal sealed class CustomPaletteSettings
+{
+    public string Name { get; set; } = "Ma palette";
+    public int FormBackColor { get; set; } = unchecked((int)0xFFE1E1E1);
+    public int ForeColor { get; set; } = unchecked((int)0xFF000000);
+    public int GridBackColor { get; set; } = unchecked((int)0xFFEBEBEB);
+    public int RowBackColor { get; set; } = unchecked((int)0xFFE3E3E3);
+    public int WindowTextColor { get; set; } = unchecked((int)0xFF000000);
+    public int ProcessTextColor { get; set; } = unchecked((int)0xFF000000);
+    public int SelectionBackColor { get; set; } = unchecked((int)0xFFBCDDF4);
+    public int SelectionForeColor { get; set; } = unchecked((int)0xFF000000);
+    public int HeaderBackColor { get; set; } = unchecked((int)0xFFE1E1E1);
+    public int HeaderForeColor { get; set; } = unchecked((int)0xFF000000);
+    public int HeaderSelectionBackColor { get; set; } = unchecked((int)0xFF79BEFA);
+    public int HeaderSelectionForeColor { get; set; } = unchecked((int)0xFF000000);
+    public int BorderColor { get; set; } = unchecked((int)0xFFCCCCCC);
+}
+
 internal sealed class AppSettings
 {
     private static readonly string Folder = Path.Combine(
@@ -20,6 +38,13 @@ internal sealed class AppSettings
     public string Language { get; set; } = "fr";
     
     public string Theme { get; set; } = "Light";
+
+    // Palettes personnelles persistées par identifiant stable.
+    // Les couleurs sont stockées en ARGB pour rester sérialisables en JSON.
+    public Dictionary<string, CustomPaletteSettings> CustomPalettes { get; set; } =
+        new(StringComparer.Ordinal);
+
+    public string? ActiveCustomPaletteId { get; set; }
 
     public Dictionary<string, string> CustomWindowNames { get; set; } = new();
     
