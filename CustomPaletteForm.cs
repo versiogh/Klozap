@@ -265,6 +265,8 @@ internal sealed class CustomPaletteForm : Form
         root.Controls.Add(buttons, 0, 2);
 
         Controls.Add(root);
+        MouseDown += (_, _) => CommitFocusedHexIfClickedOutside(this);
+        AttachHexCommitOnMouseDown(root);
         PopulatePaletteNames(selectedPaletteId);
         nameBox.SelectedIndexChanged += (_, _) =>
         {
@@ -408,6 +410,23 @@ internal sealed class CustomPaletteForm : Form
         {
             Marshal.FreeHGlobal(customColors);
         }
+    }
+
+    private void AttachHexCommitOnMouseDown(Control control)
+    {
+        control.MouseDown += (_, _) => CommitFocusedHexIfClickedOutside(control);
+        foreach (Control child in control.Controls)
+            AttachHexCommitOnMouseDown(child);
+    }
+
+    private void CommitFocusedHexIfClickedOutside(Control clickedControl)
+    {
+        TextBox? focusedBox = hexBoxes.Values.FirstOrDefault(box => box.Focused);
+        if (focusedBox == null || ReferenceEquals(clickedControl, focusedBox))
+            return;
+
+        if (focusedBox.Tag is string key)
+            ApplyHexColor(focusedBox, key);
     }
 
     private void ApplyHexColor(TextBox box, string key)
