@@ -271,7 +271,40 @@ internal sealed class CustomPaletteForm : Form
         nameBox.SelectedIndexChanged += (_, _) =>
         {
             if (updatingPaletteSelection || nameBox.SelectedItem is not PaletteChoice choice) return;
+            if (choice.Id == selectedPaletteId) return;
             if (!settings.CustomPalettes.TryGetValue(choice.Id, out CustomPaletteSettings? selected)) return;
+
+            if (hasUnsavedChanges && !AskToAbandonChanges())
+            {
+                string previousNameText = selectedPaletteId != null &&
+                    settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? previousPalette)
+                    ? previousPalette.Name
+                    : nameBox.Text;
+
+                updatingPaletteSelection = true;
+                try
+                {
+                    int previousIndex = -1;
+                    for (int i = 0; i < nameBox.Items.Count; i++)
+                    {
+                        if (nameBox.Items[i] is PaletteChoice previousChoice && previousChoice.Id == selectedPaletteId)
+                        {
+                            previousIndex = i;
+                            break;
+                        }
+                    }
+
+                    nameBox.SelectedIndex = previousIndex;
+                    nameBox.Text = previousNameText;
+                }
+                finally
+                {
+                    updatingPaletteSelection = false;
+                }
+
+                return;
+            }
+
             selectedPaletteId = choice.Id;
             CopyPalette(selected, working);
             hasUnsavedChanges = false;
@@ -469,20 +502,20 @@ internal sealed class CustomPaletteForm : Form
     private static string FormatHex(Color color, bool includeHash) =>
         (includeHash ? "#" : "") + $"{color.R:X2}{color.G:X2}{color.B:X2}";
 
-    private void ConfirmAbandonChanges(object? sender, FormClosingEventArgs e)
+    private bool AskToAbandonChanges()
     {
-        if (!hasUnsavedChanges)
-            return;
-
-        DialogResult answer = MessageBox.Show(
+        return MessageBox.Show(
             this,
             AppStrings.Get("PaletteAbandonChangesConfirm"),
             AppStrings.Get("PaletteEditorTitle"),
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2);
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    }
 
-        if (answer != DialogResult.Yes)
+    private void ConfirmAbandonChanges(object? sender, FormClosingEventArgs e)
+    {
+        if (hasUnsavedChanges && !AskToAbandonChanges())
             e.Cancel = true;
     }
 
