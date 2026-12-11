@@ -657,10 +657,30 @@ public sealed class MainForm : Form
         var customPaletteItem = new ToolStripMenuItem(AppStrings.Get("PaletteCustomize"));
         customPaletteItem.Click += (_, _) =>
         {
-            using var editor = new CustomPaletteForm(settings, settings.Theme)
+            string originalTheme = settings.Theme;
+            using var editor = new CustomPaletteForm(settings, originalTheme)
             {
                 TopMost = TopMost,
                 StartPosition = FormStartPosition.Manual
+            };
+
+            editor.PreviewRequested += previewPalette =>
+            {
+                settings.CustomPalettes["__KlozapPreview__"] = previewPalette;
+                settings.Theme = AppTheme.CustomPrefix + "__KlozapPreview__";
+                ApplyTheme();
+                ApplyFontSize(settings.FontSize);
+                RefreshApps();
+            };
+            editor.FormClosed += (_, _) =>
+            {
+                settings.CustomPalettes.Remove("__KlozapPreview__");
+                if (editor.DialogResult != DialogResult.OK)
+                    settings.Theme = originalTheme;
+
+                ApplyTheme();
+                ApplyFontSize(settings.FontSize);
+                RefreshApps();
             };
 
             Rectangle workingArea = Screen.FromControl(this).WorkingArea;
