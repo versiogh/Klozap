@@ -771,4 +771,6 @@ Détails :
   <data name="PaletteRoleHeaderSelectionBack" xml:space="preserve"><value>Fond de sélection des en-têtes</value></data>
   <data name="PaletteRoleHeaderSelectionText" xml:space="preserve"><value>Texte de sélection des en-têtes</value></data>
   <data name="PaletteRoleBorder" xml:space="preserve"><value>Bordures</value></data>
+  <data name="PaletteSavedProfiles" xml:space="preserve"><value>Profils personnalisés</value></data>
+  <data name="PaletteNoSavedProfiles" xml:space="preserve"><value>Aucun profil enregistré</value></data>
 </root>
