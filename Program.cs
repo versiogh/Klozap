@@ -2101,7 +2101,7 @@ private async Task BringWindowToFront(WindowInfo window)
 	
 	private void ApplyTheme()
 	{
-	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme, settings);
 
 	    BackColor = palette.FormBackColor;
 	    ForeColor = palette.ForeColor;
@@ -2129,7 +2129,7 @@ private async Task BringWindowToFront(WindowInfo window)
 
 	private void ApplyThemeToControl(Control control)
 	{
-	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+	    AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme, settings);
 
 	    if (control is Panel or FlowLayoutPanel)
 	    {
@@ -2791,7 +2791,7 @@ private async Task BringWindowToFront(WindowInfo window)
             groupRow.Tag = new GroupInfo(group.Key);
             groupRow.DefaultCellStyle.Font = groupFont;
 
-            AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme);
+            AppTheme.Palette palette = AppTheme.GetPalette(settings.Theme, settings);
             groupRow.DefaultCellStyle.BackColor = palette.RowBackColor;
             groupRow.DefaultCellStyle.ForeColor = palette.ProcessTextColor;
             groupRow.DefaultCellStyle.SelectionBackColor = palette.SelectionBackColor;
