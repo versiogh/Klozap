@@ -222,7 +222,7 @@ internal sealed class CustomPaletteForm : Form
             Height = 40,
             Padding = Padding.Empty
         };
-        bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
+        bool darkTheme = false;
         var rename = new Button();
         var delete = new Button();
         var preview = new Button();
@@ -507,6 +507,7 @@ internal sealed class CustomPaletteForm : Form
 
     private void PopulatePaletteNames(string? selectId)
     {
+        string currentText = nameBox.Text;
         updatingPaletteSelection = true;
         try
         {
@@ -517,7 +518,10 @@ internal sealed class CustomPaletteForm : Form
             for (int i = 0; i < nameBox.Items.Count; i++)
                 if (nameBox.Items[i] is PaletteChoice choice && choice.Id == selectId) { selectedIndex = i; break; }
             nameBox.SelectedIndex = selectedIndex;
-            if (selectedIndex >= 0 && nameBox.Items[selectedIndex] is PaletteChoice selected) nameBox.Text = selected.Name;
+            if (selectedIndex >= 0 && nameBox.Items[selectedIndex] is PaletteChoice selected)
+                nameBox.Text = selected.Name;
+            else
+                nameBox.Text = currentText;
         }
         finally { updatingPaletteSelection = false; }
         UpdatePaletteActionButtons();
