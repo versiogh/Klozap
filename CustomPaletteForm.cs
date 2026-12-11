@@ -12,7 +12,7 @@ internal sealed class CustomPaletteForm : Form
     private readonly string currentTheme;
     private readonly TextBox nameBox = new() { Dock = DockStyle.Fill };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> labels = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TextBox> hexBoxes = new(StringComparer.Ordinal);
     private readonly FlowLayoutPanel colorList = new()
     {
         Dock = DockStyle.Fill,
@@ -40,6 +40,8 @@ internal sealed class CustomPaletteForm : Form
     };
 
     private readonly CustomPaletteSettings working;
+
+    public event Action<CustomPaletteSettings>? PreviewRequested;
 
     private delegate IntPtr ChooseColorHookProc(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
 
@@ -98,8 +100,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(430, 500);
-        Size = new Size(470, 620);
+        MinimumSize = new Size(390, 500);
+        Size = new Size(420, 620);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -141,7 +143,7 @@ internal sealed class CustomPaletteForm : Form
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
 
-        colorList.Size = new Size(410, 440);
+        colorList.Size = new Size(360, 440);
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -149,13 +151,14 @@ internal sealed class CustomPaletteForm : Form
             {
                 ColumnCount = 2,
                 RowCount = 1,
-                Width = 400,
+                Width = 350,
                 Height = 34,
                 Margin = new Padding(1),
                 Padding = new Padding(1)
             };
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 94));
             row.Controls.Add(new Label
             {
                 Text = label,
@@ -163,6 +166,26 @@ internal sealed class CustomPaletteForm : Form
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(3, 6, 3, 2)
             }, 0, 0);
+
+            var hexBox = new TextBox
+            {
+                Dock = DockStyle.Fill,
+                MaxLength = 7,
+                Text = Color.FromArgb(GetColor(working, role.Key)).ToArgb() == 0 ? "#000000" : ColorTranslator.ToHtml(Color.FromArgb(GetColor(working, role.Key))),
+                Margin = new Padding(2, 5, 2, 2),
+                Tag = role.Key
+            };
+            hexBox.Validating += (_, _) => ApplyHexColor(hexBox, role.Key);
+            hexBox.KeyDown += (_, args) =>
+            {
+                if (args.KeyCode == Keys.Enter)
+                {
+                    ApplyHexColor(hexBox, role.Key);
+                    args.SuppressKeyPress = true;
+                }
+            };
+            hexBoxes.Add(role.Key, hexBox);
+            row.Controls.Add(hexBox, 1, 0);
 
             var button = new Button
             {
@@ -174,8 +197,7 @@ internal sealed class CustomPaletteForm : Form
             };
             button.Click += ChooseColor;
             colorButtons.Add(role.Key, button);
-            labels.Add(role.Key, label);
-            row.Controls.Add(button, 1, 0);
+            row.Controls.Add(button, 2, 0);
             colorList.Controls.Add(row);
         }
         root.Controls.Add(colorList, 0, 1);
@@ -189,9 +211,17 @@ internal sealed class CustomPaletteForm : Form
             Padding = new Padding(0, 8, 0, 0)
         };
         var save = new Button { Text = AppStrings.Get("PaletteSave"), AutoSize = true };
+        var preview = new Button { Text = AppStrings.Get("PalettePreview"), AutoSize = true };
         var cancel = new Button { Text = AppStrings.Get("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
         save.Click += SavePalette;
+        preview.Click += (_, _) =>
+        {
+            foreach (var role in Roles)
+                ApplyHexColor(hexBoxes[role.Key], role.Key);
+            PreviewRequested?.Invoke(Clone(working));
+        };
         buttons.Controls.Add(save);
+        buttons.Controls.Add(preview);
         buttons.Controls.Add(cancel);
         root.Controls.Add(buttons, 0, 2);
 
@@ -262,12 +292,46 @@ internal sealed class CustomPaletteForm : Form
                 (int)((chooseColor.rgbResult >> 16) & 0xFF));
 
             SetColor(working, key, selected.ToArgb());
-            button.BackColor = selected;
-            button.ForeColor = selected.GetBrightness() < 0.5f ? Color.White : Color.Black;
+            UpdateColorControls(key, selected);
         }
         finally
         {
             Marshal.FreeHGlobal(customColors);
+        }
+    }
+
+    private void ApplyHexColor(TextBox box, string key)
+    {
+        string value = box.Text.Trim();
+        if (value.StartsWith("#", StringComparison.Ordinal))
+            value = value.Substring(1);
+
+        if (value.Length != 6 ||
+            !int.TryParse(value, System.Globalization.NumberStyles.HexNumber,
+                System.Globalization.CultureInfo.InvariantCulture, out int rgb))
+        {
+            box.BackColor = Color.MistyRose;
+            return;
+        }
+
+        Color color = Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        SetColor(working, key, color.ToArgb());
+        box.BackColor = SystemColors.Window;
+        UpdateColorControls(key, color);
+    }
+
+    private void UpdateColorControls(string key, Color color)
+    {
+        if (colorButtons.TryGetValue(key, out Button? button))
+        {
+            button.BackColor = color;
+            button.ForeColor = color.GetBrightness() < 0.5f ? Color.White : Color.Black;
+        }
+
+        if (hexBoxes.TryGetValue(key, out TextBox? box))
+        {
+            box.Text = ColorTranslator.ToHtml(color);
+            box.BackColor = SystemColors.Window;
         }
     }
 
