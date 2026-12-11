@@ -10,7 +10,7 @@ internal sealed class CustomPaletteForm : Form
 {
     private readonly AppSettings settings;
     private readonly string currentTheme;
-    private readonly TextBox nameBox = new() { Dock = DockStyle.Fill };
+    private readonly TextBox nameBox = new() { Width = 230, Anchor = AnchorStyles.Left };
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextBox> hexBoxes = new(StringComparer.Ordinal);
@@ -190,7 +190,7 @@ internal sealed class CustomPaletteForm : Form
 
             var hexBox = new TextBox
             {
-                Location = new Point(325, 5),
+                Location = new Point(285, 5),
                 Size = new Size(55, 27),
                 MaxLength = 7,
                 PlaceholderText = "#RRGGBB",
