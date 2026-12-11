@@ -14,7 +14,6 @@ internal sealed class CustomPaletteForm : Form
     private readonly ComboBox nameBox = new() { Width = 222, Anchor = AnchorStyles.Left, DropDownStyle = ComboBoxStyle.DropDown };
     private string? selectedPaletteId;
     private bool updatingPaletteSelection;
-    private Button? renameButton;
     private Button? deleteButton;
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
@@ -223,19 +222,15 @@ internal sealed class CustomPaletteForm : Form
             Padding = Padding.Empty
         };
         bool darkTheme = false;
-        var rename = new Button();
         var delete = new Button();
         var preview = new Button();
         var save = new Button();
         var cancel = new Button { DialogResult = DialogResult.Cancel };
-        renameButton = rename;
         deleteButton = delete;
-        ConfigureIconButton(rename, "edit.png", "editb.png", AppStrings.Get("PaletteManageRenameTooltip"), darkTheme);
         ConfigureIconButton(delete, "minus.png", "minusb.png", AppStrings.Get("PaletteManageDeleteTooltip"), darkTheme);
         ConfigureIconButton(preview, "overview.png", "overviewb.png", AppStrings.Get("PalettePreview"), darkTheme);
         ConfigureIconButton(save, "check.png", "checkb.png", AppStrings.Get("PaletteSave"), darkTheme);
         ConfigureIconButton(cancel, "cancel.png", "cancelb.png", AppStrings.Get("Cancel"), darkTheme);
-        rename.Click += RenameSelectedPalette;
         delete.Click += DeleteSelectedPalette;
         save.Click += SavePalette;
         preview.Click += (_, _) =>
@@ -244,7 +239,6 @@ internal sealed class CustomPaletteForm : Form
                 ApplyHexColor(hexBoxes[role.Key], role.Key);
             PreviewRequested?.Invoke(Clone(working));
         };
-        buttons.Controls.Add(rename);
         buttons.Controls.Add(delete);
         buttons.Controls.Add(preview);
         buttons.Controls.Add(save);
@@ -254,14 +248,13 @@ internal sealed class CustomPaletteForm : Form
         {
             int buttonWidth = save.Width;
             int gap = 6;
-            int totalWidth = buttonWidth * 5 + gap * 4;
+            int totalWidth = buttonWidth * 4 + gap * 3;
             int x = Math.Max(0, (buttons.ClientSize.Width - totalWidth) / 2);
             int y = Math.Max(0, (buttons.ClientSize.Height - save.Height) / 2);
-            rename.Location = new Point(x, y);
-            delete.Location = new Point(x + buttonWidth + gap, y);
-            preview.Location = new Point(x + (buttonWidth + gap) * 2, y);
-            save.Location = new Point(x + (buttonWidth + gap) * 3, y);
-            cancel.Location = new Point(x + (buttonWidth + gap) * 4, y);
+            delete.Location = new Point(x, y);
+            preview.Location = new Point(x + buttonWidth + gap, y);
+            save.Location = new Point(x + (buttonWidth + gap) * 2, y);
+            cancel.Location = new Point(x + (buttonWidth + gap) * 3, y);
         }
 
         buttons.Resize += (_, _) => CenterFooterButtons();
@@ -469,22 +462,6 @@ internal sealed class CustomPaletteForm : Form
         Close();
     }
 
-    private void RenameSelectedPalette(object? sender, EventArgs e)
-    {
-        if (selectedPaletteId == null || !settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? palette)) return;
-        string newName = nameBox.Text.Trim();
-        if (newName.Length == 0)
-        {
-            MessageBox.Show(this, AppStrings.Get("PaletteNameRequired"), AppStrings.Get("PaletteEditorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            nameBox.Focus();
-            return;
-        }
-        palette.Name = newName;
-        working.Name = newName;
-        settings.Save();
-        PopulatePaletteNames(selectedPaletteId);
-    }
-
     private void DeleteSelectedPalette(object? sender, EventArgs e)
     {
         if (selectedPaletteId == null || !settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? palette)) return;
@@ -530,7 +507,6 @@ internal sealed class CustomPaletteForm : Form
     private void UpdatePaletteActionButtons()
     {
         bool selected = selectedPaletteId != null && settings.CustomPalettes.ContainsKey(selectedPaletteId);
-        if (renameButton != null) renameButton.Enabled = selected;
         if (deleteButton != null) deleteButton.Enabled = selected;
     }
 
