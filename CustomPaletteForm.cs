@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -10,7 +11,11 @@ internal sealed class CustomPaletteForm : Form
 {
     private readonly AppSettings settings;
     private readonly string currentTheme;
-    private readonly TextBox nameBox = new() { Width = 222, Anchor = AnchorStyles.Left };
+    private readonly ComboBox nameBox = new() { Width = 222, Anchor = AnchorStyles.Left, DropDownStyle = ComboBoxStyle.DropDown };
+    private string? selectedPaletteId;
+    private bool updatingPaletteSelection;
+    private Button? renameButton;
+    private Button? deleteButton;
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextBox> hexBoxes = new(StringComparer.Ordinal);
@@ -115,10 +120,8 @@ internal sealed class CustomPaletteForm : Form
             working = FromPalette(AppTheme.GetPalette(currentTheme, settings));
         }
 
-        nameBox.Text = currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
-            settings.CustomPalettes.TryGetValue(currentTheme.Substring(AppTheme.CustomPrefix.Length), out CustomPaletteSettings? named)
-                ? named.Name
-                : AppStrings.Get("PaletteDefaultName");
+        selectedPaletteId = currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) ? currentTheme.Substring(AppTheme.CustomPrefix.Length) : null;
+        nameBox.Text = selectedPaletteId != null && settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? named) ? named.Name : AppStrings.Get("PaletteDefaultName");
 
         var root = new TableLayoutPanel
         {
@@ -220,30 +223,20 @@ internal sealed class CustomPaletteForm : Form
             Padding = Padding.Empty
         };
         bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
-        var save = new Button();
+        var rename = new Button();
+        var delete = new Button();
         var preview = new Button();
-        var manage = new Button();
+        var save = new Button();
         var cancel = new Button { DialogResult = DialogResult.Cancel };
-        ConfigureIconButton(save, "check.png", "checkb.png", AppStrings.Get("PaletteSave"), darkTheme);
+        renameButton = rename;
+        deleteButton = delete;
+        ConfigureIconButton(rename, "edit.png", "editb.png", AppStrings.Get("PaletteManageRenameTooltip"), darkTheme);
+        ConfigureIconButton(delete, "minus.png", "minusb.png", AppStrings.Get("PaletteManageDeleteTooltip"), darkTheme);
         ConfigureIconButton(preview, "overview.png", "overviewb.png", AppStrings.Get("PalettePreview"), darkTheme);
-        ConfigureIconButton(manage, "snapmanage.png", "snapmanageb.png", AppStrings.Get("PaletteManageTooltip"), darkTheme);
+        ConfigureIconButton(save, "check.png", "checkb.png", AppStrings.Get("PaletteSave"), darkTheme);
         ConfigureIconButton(cancel, "cancel.png", "cancelb.png", AppStrings.Get("Cancel"), darkTheme);
-        manage.Click += (_, _) =>
-        {
-            using var manager = new CustomPaletteManagementForm(settings);
-            manager.ShowDialog(this);
-            if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal))
-            {
-                string id = currentTheme.Substring(AppTheme.CustomPrefix.Length);
-                if (settings.CustomPalettes.ContainsKey(id))
-                    RefreshFromSettings();
-                else
-                {
-                    DialogResult = DialogResult.Cancel;
-                    Close();
-                }
-            }
-        };
+        rename.Click += RenameSelectedPalette;
+        delete.Click += DeleteSelectedPalette;
         save.Click += SavePalette;
         preview.Click += (_, _) =>
         {
@@ -251,22 +244,24 @@ internal sealed class CustomPaletteForm : Form
                 ApplyHexColor(hexBoxes[role.Key], role.Key);
             PreviewRequested?.Invoke(Clone(working));
         };
-        buttons.Controls.Add(save);
+        buttons.Controls.Add(rename);
+        buttons.Controls.Add(delete);
         buttons.Controls.Add(preview);
-        buttons.Controls.Add(manage);
+        buttons.Controls.Add(save);
         buttons.Controls.Add(cancel);
 
         void CenterFooterButtons()
         {
             int buttonWidth = save.Width;
             int gap = 6;
-            int totalWidth = buttonWidth * 4 + gap * 3;
+            int totalWidth = buttonWidth * 5 + gap * 4;
             int x = Math.Max(0, (buttons.ClientSize.Width - totalWidth) / 2);
             int y = Math.Max(0, (buttons.ClientSize.Height - save.Height) / 2);
-            save.Location = new Point(x, y);
-            preview.Location = new Point(x + buttonWidth + gap, y);
-            manage.Location = new Point(x + (buttonWidth + gap) * 2, y);
-            cancel.Location = new Point(x + (buttonWidth + gap) * 3, y);
+            rename.Location = new Point(x, y);
+            delete.Location = new Point(x + buttonWidth + gap, y);
+            preview.Location = new Point(x + (buttonWidth + gap) * 2, y);
+            save.Location = new Point(x + (buttonWidth + gap) * 3, y);
+            cancel.Location = new Point(x + (buttonWidth + gap) * 4, y);
         }
 
         buttons.Resize += (_, _) => CenterFooterButtons();
@@ -274,6 +269,18 @@ internal sealed class CustomPaletteForm : Form
         root.Controls.Add(buttons, 0, 2);
 
         Controls.Add(root);
+        PopulatePaletteNames(selectedPaletteId);
+        nameBox.SelectedIndexChanged += (_, _) =>
+        {
+            if (updatingPaletteSelection || nameBox.SelectedItem is not PaletteChoice choice) return;
+            if (!settings.CustomPalettes.TryGetValue(choice.Id, out CustomPaletteSettings? selected)) return;
+            selectedPaletteId = choice.Id;
+            CopyPalette(selected, working);
+            foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
+            UpdatePaletteActionButtons();
+        };
+        nameBox.TextUpdate += (_, _) => UpdatePaletteActionButtons();
+        UpdatePaletteActionButtons();
         AcceptButton = save;
         CancelButton = cancel;
     }
@@ -287,21 +294,10 @@ internal sealed class CustomPaletteForm : Form
         if (!settings.CustomPalettes.TryGetValue(id, out CustomPaletteSettings? saved))
             return;
 
-        working.Name = saved.Name;
-        working.FormBackColor = saved.FormBackColor;
-        working.ForeColor = saved.ForeColor;
-        working.GridBackColor = saved.GridBackColor;
-        working.RowBackColor = saved.RowBackColor;
-        working.WindowTextColor = saved.WindowTextColor;
-        working.ProcessTextColor = saved.ProcessTextColor;
-        working.SelectionBackColor = saved.SelectionBackColor;
-        working.SelectionForeColor = saved.SelectionForeColor;
-        working.HeaderBackColor = saved.HeaderBackColor;
-        working.HeaderForeColor = saved.HeaderForeColor;
-        working.HeaderSelectionBackColor = saved.HeaderSelectionBackColor;
-        working.HeaderSelectionForeColor = saved.HeaderSelectionForeColor;
-        working.BorderColor = saved.BorderColor;
+        CopyPalette(saved, working);
+        selectedPaletteId = id;
         nameBox.Text = saved.Name;
+        PopulatePaletteNames(id);
 
         foreach (var role in Roles)
             UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
@@ -345,6 +341,7 @@ internal sealed class CustomPaletteForm : Form
         if (sender is not Button button || button.Tag is not string key)
             return;
 
+        ApplyHexColor(hexBoxes[key], key);
         int customColorsSize = 16 * sizeof(int);
         IntPtr customColors = Marshal.AllocHGlobal(customColorsSize);
         try
@@ -420,7 +417,7 @@ internal sealed class CustomPaletteForm : Form
             !int.TryParse(value, System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out int rgb))
         {
-            box.BackColor = Color.MistyRose;
+            UpdateColorControls(key, Color.FromArgb(GetColor(working, key)));
             return;
         }
 
@@ -459,15 +456,9 @@ internal sealed class CustomPaletteForm : Form
             return;
         }
 
-        string? id = null;
-        if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal))
-        {
-            string currentId = currentTheme.Substring(AppTheme.CustomPrefix.Length);
-            if (settings.CustomPalettes.ContainsKey(currentId))
-                id = currentId;
-        }
-
-        id ??= Guid.NewGuid().ToString("N");
+        string? id = selectedPaletteId;
+        if (id == null || !settings.CustomPalettes.ContainsKey(id))
+            id = Guid.NewGuid().ToString("N");
         working.Name = name;
         settings.CustomPalettes[id] = Clone(working);
         settings.ActiveCustomPaletteId = id;
@@ -476,6 +467,93 @@ internal sealed class CustomPaletteForm : Form
         settings.Save();
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    private void RenameSelectedPalette(object? sender, EventArgs e)
+    {
+        if (selectedPaletteId == null || !settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? palette)) return;
+        string newName = nameBox.Text.Trim();
+        if (newName.Length == 0)
+        {
+            MessageBox.Show(this, AppStrings.Get("PaletteNameRequired"), AppStrings.Get("PaletteEditorTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            nameBox.Focus();
+            return;
+        }
+        palette.Name = newName;
+        working.Name = newName;
+        settings.Save();
+        PopulatePaletteNames(selectedPaletteId);
+    }
+
+    private void DeleteSelectedPalette(object? sender, EventArgs e)
+    {
+        if (selectedPaletteId == null || !settings.CustomPalettes.TryGetValue(selectedPaletteId, out CustomPaletteSettings? palette)) return;
+        if (MessageBox.Show(this, string.Format(AppStrings.Get("PaletteManageDeleteConfirm"), palette.Name),
+            AppStrings.Get("PaletteManageDeleteTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+        string deletedId = selectedPaletteId;
+        settings.CustomPalettes.Remove(deletedId);
+        if (settings.ActiveCustomPaletteId == deletedId || settings.Theme == AppTheme.CustomPrefix + deletedId)
+        {
+            settings.ActiveCustomPaletteId = null;
+            settings.Theme = "Light";
+        }
+        selectedPaletteId = null;
+        CopyPalette(FromPalette(AppTheme.GetPalette("Light", settings)), working);
+        nameBox.Text = AppStrings.Get("PaletteDefaultName");
+        settings.Save();
+        PopulatePaletteNames(null);
+        foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
+    }
+
+    private void PopulatePaletteNames(string? selectId)
+    {
+        updatingPaletteSelection = true;
+        try
+        {
+            nameBox.Items.Clear();
+            foreach (var pair in settings.CustomPalettes.Where(pair => pair.Key != "__KlozapPreview__").OrderBy(pair => pair.Value.Name, StringComparer.CurrentCultureIgnoreCase))
+                nameBox.Items.Add(new PaletteChoice(pair.Key, pair.Value.Name));
+            int selectedIndex = -1;
+            for (int i = 0; i < nameBox.Items.Count; i++)
+                if (nameBox.Items[i] is PaletteChoice choice && choice.Id == selectId) { selectedIndex = i; break; }
+            nameBox.SelectedIndex = selectedIndex;
+            if (selectedIndex >= 0 && nameBox.Items[selectedIndex] is PaletteChoice selected) nameBox.Text = selected.Name;
+        }
+        finally { updatingPaletteSelection = false; }
+        UpdatePaletteActionButtons();
+    }
+
+    private void UpdatePaletteActionButtons()
+    {
+        bool selected = selectedPaletteId != null && settings.CustomPalettes.ContainsKey(selectedPaletteId);
+        if (renameButton != null) renameButton.Enabled = selected;
+        if (deleteButton != null) deleteButton.Enabled = selected;
+    }
+
+    private static void CopyPalette(CustomPaletteSettings source, CustomPaletteSettings destination)
+    {
+        destination.Name = source.Name;
+        destination.FormBackColor = source.FormBackColor;
+        destination.ForeColor = source.ForeColor;
+        destination.GridBackColor = source.GridBackColor;
+        destination.RowBackColor = source.RowBackColor;
+        destination.WindowTextColor = source.WindowTextColor;
+        destination.ProcessTextColor = source.ProcessTextColor;
+        destination.SelectionBackColor = source.SelectionBackColor;
+        destination.SelectionForeColor = source.SelectionForeColor;
+        destination.HeaderBackColor = source.HeaderBackColor;
+        destination.HeaderForeColor = source.HeaderForeColor;
+        destination.HeaderSelectionBackColor = source.HeaderSelectionBackColor;
+        destination.HeaderSelectionForeColor = source.HeaderSelectionForeColor;
+        destination.BorderColor = source.BorderColor;
+    }
+
+    private sealed class PaletteChoice
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public PaletteChoice(string id, string name) { Id = id; Name = name; }
+        public override string ToString() => Name;
     }
 
     private static CustomPaletteSettings FromPalette(AppTheme.Palette p) => new()
