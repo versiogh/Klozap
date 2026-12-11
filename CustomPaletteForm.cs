@@ -128,7 +128,7 @@ internal sealed class CustomPaletteForm : Form
             Padding = new Padding(8)
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true };
@@ -145,9 +145,8 @@ internal sealed class CustomPaletteForm : Form
         root.Controls.Add(namePanel, 0, 0);
 
         colorList.Size = new Size(480, 455);
-        colorList.AutoSize = true;
-        colorList.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        colorList.Dock = DockStyle.Top;
+        colorList.AutoSize = false;
+        colorList.Dock = DockStyle.Fill;
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -169,7 +168,9 @@ internal sealed class CustomPaletteForm : Form
             {
                 Text = label,
                 AutoSize = false,
-                Dock = DockStyle.Fill,
+                Size = new Size(230, 28),
+                Dock = DockStyle.None,
+                Anchor = AnchorStyles.Left,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Color.FromArgb(working.ForeColor),
                 BackColor = Color.Transparent,
