@@ -147,59 +147,55 @@ internal sealed class CustomPaletteForm : Form
         colorList.Size = new Size(480, 455);
         colorList.AutoSize = false;
         colorList.Dock = DockStyle.Fill;
+        colorList.Padding = new Padding(0, 5, 5, 5);
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
-            var row = new TableLayoutPanel
+            var row = new Panel
             {
-                ColumnCount = 4,
-                RowCount = 1,
-                Width = 410,
-                Height = 34,
-                AutoSize = false,
-                Margin = new Padding(1),
-                Padding = new Padding(1)
+                Width = 480,
+                Height = 38,
+                Margin = new Padding(0),
+                Padding = Padding.Empty
             };
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 235));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 55));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 55));
-            row.Controls.Add(new Label
+
+            // Placement explicite : évite que le moteur de TableLayoutPanel
+            // redimensionne ou masque les libellés selon la taille de la fenêtre.
+            var roleLabel = new Label
             {
                 Text = label,
                 AutoSize = false,
-                Size = new Size(230, 28),
-                Dock = DockStyle.None,
-                Anchor = AnchorStyles.Left,
+                Location = new Point(0, 3),
+                Size = new Size(320, 30),
                 TextAlign = ContentAlignment.MiddleLeft,
-                ForeColor = Color.FromArgb(working.ForeColor),
+                ForeColor = SystemColors.ControlText,
                 BackColor = Color.Transparent,
-                Margin = new Padding(3, 6, 3, 2)
-            }, 0, 0);
-
-            var spacer = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            row.Controls.Add(spacer, 1, 0);
+                UseMnemonic = false
+            };
+            row.Controls.Add(roleLabel);
 
             var button = new Button
             {
                 Text = AppStrings.Get("PaletteChooseColor"),
-                Dock = DockStyle.Fill,
+                Location = new Point(370, 3),
+                Size = new Size(55, 30),
                 BackColor = Color.FromArgb(GetColor(working, role.Key)),
                 UseVisualStyleBackColor = false,
                 Tag = role.Key,
-                Margin = new Padding(1, 3, 1, 3)
+                Margin = Padding.Empty
             };
             button.Click += ChooseColor;
             colorButtons.Add(role.Key, button);
-            row.Controls.Add(button, 2, 0);
+            row.Controls.Add(button);
 
             var hexBox = new TextBox
             {
-                Dock = DockStyle.Fill,
+                Location = new Point(425, 5),
+                Size = new Size(55, 27),
                 MaxLength = 7,
                 PlaceholderText = "#RRGGBB",
                 Text = FormatHex(Color.FromArgb(GetColor(working, role.Key)), includeHash: true),
-                Margin = new Padding(2, 5, 2, 2),
+                Margin = Padding.Empty,
                 Tag = role.Key
             };
             hexBox.Validating += (_, _) => ApplyHexColor(hexBox, role.Key);
@@ -212,7 +208,7 @@ internal sealed class CustomPaletteForm : Form
                 }
             };
             hexBoxes.Add(role.Key, hexBox);
-            row.Controls.Add(hexBox, 3, 0);
+            row.Controls.Add(hexBox);
             colorList.Controls.Add(row);
         }
         root.Controls.Add(colorList, 0, 1);
@@ -223,7 +219,7 @@ internal sealed class CustomPaletteForm : Form
             FlowDirection = FlowDirection.RightToLeft,
             AutoSize = true,
             WrapContents = false,
-            Padding = new Padding(0, 2, 0, 0)
+            Padding = new Padding(0, 2, 10, 0)
         };
         bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
         var save = new Button();
