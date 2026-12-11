@@ -87,6 +87,7 @@ internal sealed class CustomPaletteForm : Form
     private static extern bool SetWindowPos(
         IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
+    private const uint CcRgbInit = 0x00000001;
     private const uint CcFullOpen = 0x00000002;
     private const uint CcEnableHook = 0x00000010;
     private const uint CcAnyColor = 0x00000100;
@@ -379,7 +380,7 @@ internal sealed class CustomPaletteForm : Form
                 hwndOwner = Handle,
                 rgbResult = (uint)(initial.R | (initial.G << 8) | (initial.B << 16)),
                 lpCustColors = customColors,
-                Flags = CcFullOpen | CcAnyColor | CcEnableHook,
+                Flags = CcRgbInit | CcFullOpen | CcAnyColor | CcEnableHook,
                 lpfnHook = hook
             };
 
