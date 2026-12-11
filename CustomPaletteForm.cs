@@ -10,7 +10,7 @@ internal sealed class CustomPaletteForm : Form
 {
     private readonly AppSettings settings;
     private readonly string currentTheme;
-    private readonly TextBox nameBox = new() { Width = 230, Anchor = AnchorStyles.Left };
+    private readonly TextBox nameBox = new() { Width = 222, Anchor = AnchorStyles.Left };
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
     private readonly Dictionary<string, Button> colorButtons = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextBox> hexBoxes = new(StringComparer.Ordinal);
@@ -101,8 +101,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(420, 640);
-        Size = new Size(420, 640);
+        MinimumSize = new Size(390, 640);
+        Size = new Size(390, 640);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -131,7 +131,7 @@ internal sealed class CustomPaletteForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Width = 360 };
+        var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Width = 352 };
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
         namePanel.Controls.Add(new Label
