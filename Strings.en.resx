@@ -756,6 +756,7 @@ Details:
   <data name="PaletteNameLabel" xml:space="preserve"><value>Palette name:</value></data>
   <data name="PaletteChooseColor" xml:space="preserve"><value>Choose…</value></data>
   <data name="PaletteSave" xml:space="preserve"><value>Save</value></data>
+  <data name="PalettePreview" xml:space="preserve"><value>Preview</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="PaletteNameRequired" xml:space="preserve"><value>Enter a name for this palette.</value></data>
   <data name="PaletteRoleForm" xml:space="preserve"><value>Main window background</value></data>
