@@ -171,6 +171,7 @@ internal sealed class CustomPaletteForm : Form
             {
                 Dock = DockStyle.Fill,
                 MaxLength = 7,
+                PlaceholderText = "#RRGGBB",
                 Text = FormatHex(Color.FromArgb(GetColor(working, role.Key)), includeHash: true),
                 Margin = new Padding(2, 5, 2, 2),
                 Tag = role.Key
