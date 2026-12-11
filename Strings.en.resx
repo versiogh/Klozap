@@ -772,4 +772,6 @@ Details:
   <data name="PaletteRoleHeaderSelectionBack" xml:space="preserve"><value>Header selection background</value></data>
   <data name="PaletteRoleHeaderSelectionText" xml:space="preserve"><value>Header selection text</value></data>
   <data name="PaletteRoleBorder" xml:space="preserve"><value>Borders</value></data>
+  <data name="PaletteSavedProfiles" xml:space="preserve"><value>Custom profiles</value></data>
+  <data name="PaletteNoSavedProfiles" xml:space="preserve"><value>No saved profiles</value></data>
 </root>
