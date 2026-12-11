@@ -149,7 +149,7 @@ internal sealed class CustomPaletteForm : Form
             string label = AppStrings.Get(role.LabelKey);
             var row = new TableLayoutPanel
             {
-                ColumnCount = 3,
+                ColumnCount = 4,
                 RowCount = 1,
                 Width = 350,
                 Height = 34,
@@ -157,8 +157,9 @@ internal sealed class CustomPaletteForm : Form
                 Padding = new Padding(1)
             };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 76));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
             row.Controls.Add(new Label
             {
                 Text = label,
@@ -166,6 +167,22 @@ internal sealed class CustomPaletteForm : Form
                 Anchor = AnchorStyles.Left,
                 Margin = new Padding(3, 6, 3, 2)
             }, 0, 0);
+
+            var spacer = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            row.Controls.Add(spacer, 1, 0);
+
+            var button = new Button
+            {
+                Text = AppStrings.Get("PaletteChooseColor"),
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(GetColor(working, role.Key)),
+                UseVisualStyleBackColor = false,
+                Tag = role.Key,
+                Margin = new Padding(1, 3, 1, 3)
+            };
+            button.Click += ChooseColor;
+            colorButtons.Add(role.Key, button);
+            row.Controls.Add(button, 2, 0);
 
             var hexBox = new TextBox
             {
@@ -186,19 +203,7 @@ internal sealed class CustomPaletteForm : Form
                 }
             };
             hexBoxes.Add(role.Key, hexBox);
-            row.Controls.Add(hexBox, 1, 0);
-
-            var button = new Button
-            {
-                Text = AppStrings.Get("PaletteChooseColor"),
-                Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(GetColor(working, role.Key)),
-                UseVisualStyleBackColor = false,
-                Tag = role.Key
-            };
-            button.Click += ChooseColor;
-            colorButtons.Add(role.Key, button);
-            row.Controls.Add(button, 2, 0);
+            row.Controls.Add(hexBox, 3, 0);
             colorList.Controls.Add(row);
         }
         root.Controls.Add(colorList, 0, 1);
@@ -211,9 +216,13 @@ internal sealed class CustomPaletteForm : Form
             WrapContents = false,
             Padding = new Padding(0, 8, 0, 0)
         };
-        var save = new Button { Text = AppStrings.Get("PaletteSave"), AutoSize = true };
-        var preview = new Button { Text = AppStrings.Get("PalettePreview"), AutoSize = true };
-        var cancel = new Button { Text = AppStrings.Get("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
+        bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
+        var save = new Button();
+        var preview = new Button();
+        var cancel = new Button { DialogResult = DialogResult.Cancel };
+        ConfigureIconButton(save, "check.png", "checkb.png", AppStrings.Get("PaletteSave"), darkTheme);
+        ConfigureIconButton(preview, "overview.png", "overviewb.png", AppStrings.Get("PalettePreview"), darkTheme);
+        ConfigureIconButton(cancel, "cancel.png", "cancelb.png", AppStrings.Get("Cancel"), darkTheme);
         save.Click += SavePalette;
         preview.Click += (_, _) =>
         {
@@ -229,6 +238,39 @@ internal sealed class CustomPaletteForm : Form
         Controls.Add(root);
         AcceptButton = save;
         CancelButton = cancel;
+    }
+
+    private void ConfigureIconButton(Button button, string lightIcon, string darkIcon, string tooltip, bool darkTheme)
+    {
+        string resourceName = $"CloseAllApps.{(darkTheme ? darkIcon : lightIcon)}";
+        using System.IO.Stream? stream = typeof(CustomPaletteForm).Assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+            throw new InvalidOperationException($"Missing icon resource: {resourceName}");
+
+        using Image source = Image.FromStream(stream);
+        Bitmap icon = new(20, 20);
+        using (Graphics graphics = Graphics.FromImage(icon))
+        {
+            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+            graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            graphics.Clear(Color.Transparent);
+            graphics.DrawImage(source, new Rectangle(0, 0, 20, 20));
+        }
+
+        button.Text = string.Empty;
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0;
+        button.Image = icon;
+        button.ImageAlign = ContentAlignment.MiddleCenter;
+        button.TextImageRelation = TextImageRelation.Overlay;
+        button.AutoSize = false;
+        button.Size = new Size(36, 32);
+        button.Margin = new Padding(3);
+        button.Padding = new Padding(3);
+        button.AccessibleName = tooltip;
+        button.UseVisualStyleBackColor = true;
+        toolTip.SetToolTip(button, tooltip);
     }
 
     private void ChooseColor(object? sender, EventArgs e)
