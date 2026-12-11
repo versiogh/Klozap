@@ -773,4 +773,17 @@ Détails :
   <data name="PaletteRoleBorder" xml:space="preserve"><value>Bordures</value></data>
   <data name="PaletteSavedProfiles" xml:space="preserve"><value>Profils personnalisés</value></data>
   <data name="PaletteNoSavedProfiles" xml:space="preserve"><value>Aucun profil enregistré</value></data>
+
+  <data name="PaletteManageTitle" xml:space="preserve"><value>Gestion des palettes</value></data>
+  <data name="PaletteManageTooltip" xml:space="preserve"><value>Gérer les palettes enregistrées</value></data>
+  <data name="PaletteManageEditTooltip" xml:space="preserve"><value>Modifier</value></data>
+  <data name="PaletteManageRenameTooltip" xml:space="preserve"><value>Renommer</value></data>
+  <data name="PaletteManageDuplicateTooltip" xml:space="preserve"><value>Dupliquer</value></data>
+  <data name="PaletteManageDeleteTooltip" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="PaletteManageCloseTooltip" xml:space="preserve"><value>Fermer</value></data>
+  <data name="PaletteManageRenameTitle" xml:space="preserve"><value>Renommer la palette</value></data>
+  <data name="PaletteManageCopySuffix" xml:space="preserve"><value> (copie)</value></data>
+  <data name="PaletteManageDeleteTitle" xml:space="preserve"><value>Confirmer la suppression</value></data>
+  <data name="PaletteManageDeleteConfirm" xml:space="preserve"><value>Supprimer définitivement la palette « {0} » ?</value></data>
+
 </root>
