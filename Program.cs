@@ -148,6 +148,7 @@ public sealed class MainForm : Form
     private readonly Button refreshButton = new();
     private readonly ToolTip customWindowNameToolTip = new() { ShowAlways = true };
     private readonly System.Windows.Forms.Timer memoryRefreshTimer = new() { Interval = 2000 };
+    private readonly System.Windows.Forms.Timer windowRefreshTimer = new() { Interval = 3000 };
     private readonly Button selectButton = new();
     private readonly Button deselectButton = new();
     private readonly Button invertSelectionButton = new();
@@ -1032,7 +1033,28 @@ public sealed class MainForm : Form
 
         memoryRefreshTimer.Tick += (_, _) => RefreshMemoryValues();
         memoryRefreshTimer.Start();
-        FormClosed += (_, _) => memoryRefreshTimer.Stop();
+
+        windowRefreshTimer.Tick += (_, _) =>
+        {
+            if (!Visible ||
+                closingInProgress ||
+                grid.IsCurrentCellInEditMode ||
+                settingsContextMenu.Visible ||
+                exclusionContextMenu.Visible ||
+                Application.OpenForms.Cast<Form>().Any(form => form != this && form.Modal))
+            {
+                return;
+            }
+
+            RefreshApps();
+        };
+        windowRefreshTimer.Start();
+
+        FormClosed += (_, _) =>
+        {
+            memoryRefreshTimer.Stop();
+            windowRefreshTimer.Stop();
+        };
 
 	    Shown += (_, _) =>
 	    {
@@ -2778,7 +2800,50 @@ private async Task BringWindowToFront(WindowInfo window)
 	{
 	    if (closingInProgress)
 	        return;
-	
+
+        var selectedWindows = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Where(row =>
+                row.Tag is WindowInfo window &&
+                Convert.ToBoolean(row.Cells["Selected"].Value ?? false))
+            .Select(row =>
+            {
+                WindowInfo window = (WindowInfo)row.Tag!;
+                return (window.Handle, window.ProcessId);
+            })
+            .ToHashSet();
+
+        int firstDisplayedRowIndex = -1;
+        IntPtr firstDisplayedWindowHandle = IntPtr.Zero;
+        int firstDisplayedWindowProcessId = 0;
+        string? firstDisplayedGroupName = null;
+
+        if (grid.Rows.Count > 0)
+        {
+            try
+            {
+                firstDisplayedRowIndex = grid.FirstDisplayedScrollingRowIndex;
+                if (firstDisplayedRowIndex >= 0 &&
+                    firstDisplayedRowIndex < grid.Rows.Count)
+                {
+                    DataGridViewRow firstRow = grid.Rows[firstDisplayedRowIndex];
+                    if (firstRow.Tag is WindowInfo firstWindow)
+                    {
+                        firstDisplayedWindowHandle = firstWindow.Handle;
+                        firstDisplayedWindowProcessId = firstWindow.ProcessId;
+                    }
+                    else if (firstRow.Tag is GroupInfo firstGroup)
+                    {
+                        firstDisplayedGroupName = firstGroup.ProcessName;
+                    }
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // La grille n'est pas encore prête à fournir sa ligne visible.
+            }
+        }
+
 	    grid.Rows.Clear();
 	
 	    var groups = new Dictionary<string, List<WindowInfo>>(
@@ -2874,6 +2939,25 @@ private async Task BringWindowToFront(WindowInfo window)
 		}
 	}
         
+    updatingSelection = true;
+    try
+    {
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.Tag is WindowInfo window)
+            {
+                row.Cells["Selected"].Value =
+                    selectedWindows.Contains((window.Handle, window.ProcessId));
+            }
+        }
+    }
+    finally
+    {
+        updatingSelection = false;
+    }
+
+    UpdateGroupCheckboxes();
+
     if (settings.ShowMemoryColumn)
         RefreshMemoryValues();
 
@@ -2884,6 +2968,51 @@ private async Task BringWindowToFront(WindowInfo window)
 
 	if (Visible)
 	    AdjustWindowHeight();
+
+    int targetRowIndex = -1;
+    if (firstDisplayedWindowHandle != IntPtr.Zero)
+    {
+        targetRowIndex = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Select((row, index) => (row, index))
+            .Where(item =>
+                item.row.Tag is WindowInfo window &&
+                window.Handle == firstDisplayedWindowHandle &&
+                window.ProcessId == firstDisplayedWindowProcessId)
+            .Select(item => item.index)
+            .DefaultIfEmpty(-1)
+            .First();
+    }
+    else if (!string.IsNullOrEmpty(firstDisplayedGroupName))
+    {
+        targetRowIndex = grid.Rows
+            .Cast<DataGridViewRow>()
+            .Select((row, index) => (row, index))
+            .Where(item =>
+                item.row.Tag is GroupInfo group &&
+                string.Equals(
+                    group.ProcessName,
+                    firstDisplayedGroupName,
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.index)
+            .DefaultIfEmpty(-1)
+            .First();
+    }
+
+    if (targetRowIndex < 0 && firstDisplayedRowIndex >= 0 && grid.Rows.Count > 0)
+        targetRowIndex = Math.Min(firstDisplayedRowIndex, grid.Rows.Count - 1);
+
+    if (targetRowIndex >= 0 && grid.Rows.Count > 0)
+    {
+        try
+        {
+            grid.FirstDisplayedScrollingRowIndex = targetRowIndex;
+        }
+        catch (InvalidOperationException)
+        {
+            // L'ajustement de la fenêtre peut temporairement empêcher le défilement.
+        }
+    }
 	}
 	
 	
@@ -3311,6 +3440,8 @@ private async Task BringWindowToFront(WindowInfo window)
 	
 	        toolbarIcons.Clear();
 	        toolbarToolTip.Dispose();
+            memoryRefreshTimer.Dispose();
+            windowRefreshTimer.Dispose();
 	    }
 	
 	    base.Dispose(disposing);
