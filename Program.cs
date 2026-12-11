@@ -653,7 +653,43 @@ public sealed class MainForm : Form
 		themeMenu.DropDownItems.Add(lightThemeItem);
 		themeMenu.DropDownItems.Add(darkThemeItem);
 		themeMenu.DropDownItems.Add(draculaThemeItem);
+
+        var savedPalettesMenu = new ToolStripMenuItem(AppStrings.Get("PaletteSavedProfiles"));
+        savedPalettesMenu.DropDownOpening += (_, _) =>
+        {
+            savedPalettesMenu.DropDownItems.Clear();
+            bool hasSavedPalettes = false;
+            foreach (var entry in settings.CustomPalettes)
+            {
+                if (entry.Key == "__KlozapPreview__")
+                    continue;
+
+                hasSavedPalettes = true;
+                string paletteId = entry.Key;
+                var paletteItem = new ToolStripMenuItem(entry.Value.Name)
+                {
+                    Checked = settings.Theme == AppTheme.CustomPrefix + paletteId,
+                    CheckOnClick = false
+                };
+                paletteItem.Click += (_, _) =>
+                {
+                    settings.ActiveCustomPaletteId = paletteId;
+                    ChangeTheme(AppTheme.CustomPrefix + paletteId);
+                };
+                savedPalettesMenu.DropDownItems.Add(paletteItem);
+            }
+
+            if (!hasSavedPalettes)
+            {
+                savedPalettesMenu.DropDownItems.Add(new ToolStripMenuItem(AppStrings.Get("PaletteNoSavedProfiles"))
+                {
+                    Enabled = false
+                });
+            }
+        };
+        themeMenu.DropDownItems.Add(savedPalettesMenu);
         themeMenu.DropDownItems.Add(new ToolStripSeparator());
+
         var customPaletteItem = new ToolStripMenuItem(AppStrings.Get("PaletteCustomize"));
         customPaletteItem.Click += (_, _) =>
         {
