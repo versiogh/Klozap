@@ -101,8 +101,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(420, 620);
-        Size = new Size(420, 620);
+        MinimumSize = new Size(420, 640);
+        Size = new Size(420, 640);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -131,7 +131,7 @@ internal sealed class CustomPaletteForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true };
+        var namePanel = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Width = 360 };
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         namePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         namePanel.Controls.Add(new Label
@@ -153,7 +153,7 @@ internal sealed class CustomPaletteForm : Form
             string label = AppStrings.Get(role.LabelKey);
             var row = new Panel
             {
-                Width = 380,
+                Width = 360,
                 Height = 38,
                 Margin = new Padding(0),
                 Padding = Padding.Empty
@@ -166,7 +166,7 @@ internal sealed class CustomPaletteForm : Form
                 Text = label,
                 AutoSize = false,
                 Location = new Point(0, 3),
-                Size = new Size(210, 30),
+                Size = new Size(190, 30),
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = SystemColors.ControlText,
                 BackColor = Color.Transparent,
@@ -177,7 +177,7 @@ internal sealed class CustomPaletteForm : Form
             var button = new Button
             {
                 Text = AppStrings.Get("PaletteChooseColor"),
-                Location = new Point(260, 3),
+                Location = new Point(240, 3),
                 Size = new Size(55, 30),
                 BackColor = Color.FromArgb(GetColor(working, role.Key)),
                 UseVisualStyleBackColor = false,
@@ -190,7 +190,7 @@ internal sealed class CustomPaletteForm : Form
 
             var hexBox = new TextBox
             {
-                Location = new Point(315, 5),
+                Location = new Point(295, 5),
                 Size = new Size(55, 27),
                 MaxLength = 7,
                 PlaceholderText = "#RRGGBB",
@@ -213,13 +213,11 @@ internal sealed class CustomPaletteForm : Form
         }
         root.Controls.Add(colorList, 0, 1);
 
-        var buttons = new FlowLayoutPanel
+        var buttons = new Panel
         {
             Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
-            AutoSize = true,
-            WrapContents = false,
-            Padding = new Padding(0, 2, 10, 0)
+            Height = 40,
+            Padding = Padding.Empty
         };
         bool darkTheme = Color.FromArgb(working.FormBackColor).GetBrightness() < 0.5f;
         var save = new Button();
@@ -238,6 +236,21 @@ internal sealed class CustomPaletteForm : Form
         buttons.Controls.Add(save);
         buttons.Controls.Add(preview);
         buttons.Controls.Add(cancel);
+
+        void CenterFooterButtons()
+        {
+            int buttonWidth = save.Width;
+            int gap = 6;
+            int totalWidth = buttonWidth * 3 + gap * 2;
+            int x = Math.Max(0, (buttons.ClientSize.Width - totalWidth) / 2);
+            int y = Math.Max(0, (buttons.ClientSize.Height - save.Height) / 2);
+            save.Location = new Point(x, y);
+            preview.Location = new Point(x + buttonWidth + gap, y);
+            cancel.Location = new Point(x + (buttonWidth + gap) * 2, y);
+        }
+
+        buttons.Resize += (_, _) => CenterFooterButtons();
+        CenterFooterButtons();
         root.Controls.Add(buttons, 0, 2);
 
         Controls.Add(root);
