@@ -101,8 +101,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(500, 500);
-        Size = new Size(520, 620);
+        MinimumSize = new Size(520, 650);
+        Size = new Size(540, 700);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
@@ -144,7 +144,7 @@ internal sealed class CustomPaletteForm : Form
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
 
-        colorList.Size = new Size(460, 440);
+        colorList.Size = new Size(480, 500);
         foreach (var role in Roles)
         {
             string label = AppStrings.Get(role.LabelKey);
@@ -152,20 +152,22 @@ internal sealed class CustomPaletteForm : Form
             {
                 ColumnCount = 4,
                 RowCount = 1,
-                Width = 460,
+                Width = 410,
                 Height = 34,
+                AutoSize = false,
                 Margin = new Padding(1),
                 Padding = new Padding(1)
             };
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 235));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 55));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 55));
             row.Controls.Add(new Label
             {
                 Text = label,
-                AutoSize = true,
-                Anchor = AnchorStyles.Left,
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
                 Margin = new Padding(3, 6, 3, 2)
             }, 0, 0);
 
