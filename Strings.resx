@@ -758,6 +758,7 @@ Détails :
   <data name="PalettePreview" xml:space="preserve"><value>Aperçu</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="PaletteNameRequired" xml:space="preserve"><value>Saisis un nom pour cette palette.</value></data>
+  <data name="PaletteAbandonChangesConfirm" xml:space="preserve"><value>Abandonner les modifications en cours ?</value></data>
   <data name="PaletteRoleForm" xml:space="preserve"><value>Fond de la fenêtre principale</value></data>
   <data name="PaletteRoleText" xml:space="preserve"><value>Texte général</value></data>
   <data name="PaletteRoleGrid" xml:space="preserve"><value>Fond de la liste</value></data>
