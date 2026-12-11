@@ -22,6 +22,8 @@
     <EmbeddedResource Include="cancelb.png" />
     <EmbeddedResource Include="check.png" />
     <EmbeddedResource Include="checkb.png" />
+    <EmbeddedResource Include="overview.png" />
+    <EmbeddedResource Include="overviewb.png" />
     <EmbeddedResource Include="edit.png" />
     <EmbeddedResource Include="editb.png" />
     <EmbeddedResource Include="exit.png" />
