@@ -1038,10 +1038,7 @@ public sealed class MainForm : Form
         {
             if (!Visible ||
                 closingInProgress ||
-                grid.IsCurrentCellInEditMode ||
-                settingsContextMenu.Visible ||
-                exclusionContextMenu.Visible ||
-                Application.OpenForms.Cast<Form>().Any(form => form != this && form.Modal))
+                grid.IsCurrentCellInEditMode)
             {
                 return;
             }
