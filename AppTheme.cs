@@ -9,6 +9,7 @@ internal static class AppTheme
     public const string Light = "Light";
     public const string Dark = "Dark";
     public const string Dracula = "Dracula";
+    public const string CustomPrefix = "Custom:";
 
     // Palette centrale : les rôles visuels sont définis ici afin que les thèmes
     // intégrés et les futurs thèmes personnalisés utilisent la même structure.
@@ -102,13 +103,47 @@ internal static class AppTheme
         IsDark = true
     };
 
-    public static Palette GetPalette(string? theme) => theme switch
+    public static Palette GetPalette(string? theme, AppSettings? settings = null)
     {
-        White => WhitePalette,
-        Dark => DarkPalette,
-        Dracula => DraculaPalette,
-        _ => LightPalette
-    };
+        if (!string.IsNullOrEmpty(theme) &&
+            theme.StartsWith(CustomPrefix, System.StringComparison.Ordinal) &&
+            settings != null)
+        {
+            string id = theme.Substring(CustomPrefix.Length);
+            if (settings.CustomPalettes.TryGetValue(id, out CustomPaletteSettings? custom))
+            {
+                return new Palette
+                {
+                    FormBackColor = Color.FromArgb(custom.FormBackColor),
+                    ForeColor = Color.FromArgb(custom.ForeColor),
+                    GridBackColor = Color.FromArgb(custom.GridBackColor),
+                    RowBackColor = Color.FromArgb(custom.RowBackColor),
+                    WindowTextColor = Color.FromArgb(custom.WindowTextColor),
+                    ProcessTextColor = Color.FromArgb(custom.ProcessTextColor),
+                    SelectionBackColor = Color.FromArgb(custom.SelectionBackColor),
+                    SelectionForeColor = Color.FromArgb(custom.SelectionForeColor),
+                    HeaderBackColor = Color.FromArgb(custom.HeaderBackColor),
+                    HeaderForeColor = Color.FromArgb(custom.HeaderForeColor),
+                    HeaderSelectionBackColor = Color.FromArgb(custom.HeaderSelectionBackColor),
+                    HeaderSelectionForeColor = Color.FromArgb(custom.HeaderSelectionForeColor),
+                    BorderColor = Color.FromArgb(custom.BorderColor),
+                    UseSystemHeaderVisualStyles = false,
+                    IsDark = IsDarkColor(Color.FromArgb(custom.FormBackColor))
+                };
+            }
+        }
+
+        return theme switch
+        {
+            White => WhitePalette,
+            Dark => DarkPalette,
+            Dracula => DraculaPalette,
+            _ => LightPalette
+        };
+    }
+
+    private static bool IsDarkColor(Color color) =>
+        (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) < 128;
 
     // Alias historiques conservés pendant la migration progressive des autres
     // fenêtres et contrôles vers la palette centrale.
