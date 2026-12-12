@@ -2229,7 +2229,6 @@ private async Task BringWindowToFront(WindowInfo window)
 	    Font oldGroupFont = groupFont;
 	
 	    grid.Font = newFont;
-	    grid.AutoResizeColumnHeadersHeight();
 	    groupFont = newGroupFont;
 	
 	    foreach (DataGridViewRow row in grid.Rows)
@@ -2240,8 +2239,47 @@ private async Task BringWindowToFront(WindowInfo window)
 	
 	    oldGroupFont.Dispose();
 	
+	    // Recalculer les dimensions du contenu après chaque changement de police.
+	    grid.AutoResizeColumnHeadersHeight();
+	    grid.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders);
+	    AdjustWindowSizeForFont();
 	    grid.Invalidate();
-	    AdjustWindowHeight();
+	}
+
+	private void AdjustWindowSizeForFont()
+	{
+	    if (!IsHandleCreated || grid.Columns.Count == 0)
+	        return;
+
+	    Rectangle workingArea = Screen.FromControl(this).WorkingArea;
+	    int maxWidth = Math.Max(MinimumSize.Width, workingArea.Width - 40);
+
+	    // Mesurer aussi la colonne des titres, normalement en mode Fill,
+	    // afin que la fenêtre puisse s'élargir si la police rend le texte plus large.
+	    DataGridViewColumn appColumn = grid.Columns["App"];
+	    DataGridViewAutoSizeColumnMode previousMode = appColumn.AutoSizeMode;
+	    appColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+	    grid.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+
+	    int columnsWidth = grid.Columns
+	        .Cast<DataGridViewColumn>()
+	        .Where(column => column.Visible)
+	        .Sum(column => column.Width);
+
+	    appColumn.AutoSizeMode = previousMode;
+
+	    int gridFrameWidth = grid.Width - grid.ClientSize.Width;
+	    int nonClientWidth = Width - ClientSize.Width;
+	    int desiredWidth = Math.Clamp(
+	        columnsWidth + gridFrameWidth + nonClientWidth,
+	        MinimumSize.Width,
+	        maxWidth);
+
+	    Width = desiredWidth;
+
+	    // Force l'ajustement : le nombre de lignes est inchangé, mais leur taille
+	    // et celle des en-têtes peuvent avoir changé avec la police.
+	    AdjustWindowHeight(force: true);
 	}
 	
 	
