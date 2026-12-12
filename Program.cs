@@ -177,7 +177,6 @@ public sealed class MainForm : Form
     private bool updatingSelection;
     private IntPtr lastDoubleClickedWindow = IntPtr.Zero;
     private bool lastDoubleClickRestored;
-    private DateTime lastDoubleClickAt = DateTime.MinValue;
 
     private const uint WM_CLOSE = 0x0010;
 
@@ -534,12 +533,10 @@ public sealed class MainForm : Form
         if (row.Tag is not WindowInfo window)
             return;
 
-        // Ne basculer vers la réduction que si le double-clic précédent
-        // vient de restaurer cette même fenêtre. Évite qu'un état ancien
-        // provoque une réduction après un changement de contexte.
+        // Le double-clic alterne entre affichage au premier plan et réduction.
+        // Aucun délai : une attente ne doit pas obliger à effectuer un troisième double-clic.
         if (lastDoubleClickedWindow == window.Handle &&
-            lastDoubleClickRestored &&
-            DateTime.UtcNow - lastDoubleClickAt < TimeSpan.FromSeconds(2))
+            lastDoubleClickRestored)
         {
             if (IsWindow(window.Handle))
             {
@@ -556,7 +553,6 @@ public sealed class MainForm : Form
         await BringWindowToFront(window);
         lastDoubleClickedWindow = window.Handle;
         lastDoubleClickRestored = true;
-        lastDoubleClickAt = DateTime.UtcNow;
     };
 
     grid.CellValueChanged += Grid_CellValueChanged;
@@ -1871,9 +1867,11 @@ private async Task BringWindowToFront(WindowInfo window)
 	    if (processId != (uint)window.ProcessId)
 	        return;
 	
-	    const int SW_RESTORE = 9;
+	    // Ne restaurer que les fenêtres minimisées : SW_RESTORE sur une
+	    // fenêtre maximisée la ramènerait à sa taille normale.
+	    if (IsIconic(window.Handle))
+	        ShowWindowAsync(window.Handle, 9); // SW_RESTORE
 	
-	    ShowWindowAsync(window.Handle, SW_RESTORE);
 	    SetForegroundWindow(window.Handle);
 	
 	    await Task.Delay(300);
