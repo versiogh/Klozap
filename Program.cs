@@ -3471,15 +3471,22 @@ private async Task BringWindowToFront(WindowInfo window)
             await WaitForWindowCloseAsync(window);
     }
 
-    protected override void OnDeactivate(EventArgs e)
+    protected override void WndProc(ref Message m)
     {
-        // À la désactivation, mémoriser la fenêtre externe qui prend le premier plan.
-        // Le double-clic pourra ainsi détecter que la cible était déjà active avant Klozap.
-        IntPtr foreground = GetForegroundWindow();
-        if (foreground != IntPtr.Zero && foreground != Handle)
-            foregroundWindowBeforeActivation = foreground;
+        const int WM_MOUSEACTIVATE = 0x0021;
 
-        base.OnDeactivate(e);
+        // WM_MOUSEACTIVATE arrive avant que la fenêtre Klozap ne récupère le focus.
+        // On peut donc mémoriser la fenêtre réellement active avant le clic.
+        if (m.Msg == WM_MOUSEACTIVATE)
+        {
+            IntPtr foreground = GetForegroundWindow();
+            foregroundWindowBeforeActivation =
+                foreground != IntPtr.Zero && foreground != Handle
+                    ? foreground
+                    : IntPtr.Zero;
+        }
+
+        base.WndProc(ref m);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
