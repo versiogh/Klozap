@@ -149,6 +149,7 @@ public sealed class MainForm : Form
     private readonly ToolTip customWindowNameToolTip = new() { ShowAlways = true };
     private readonly System.Windows.Forms.Timer memoryRefreshTimer = new() { Interval = 2000 };
     private readonly System.Windows.Forms.Timer windowRefreshTimer = new() { Interval = 3000 };
+    private readonly System.Windows.Forms.Timer foregroundTrackingTimer = new() { Interval = 100 };
     private readonly Button selectButton = new();
     private readonly Button deselectButton = new();
     private readonly Button invertSelectionButton = new();
@@ -1154,6 +1155,19 @@ public sealed class MainForm : Form
         memoryRefreshTimer.Tick += (_, _) => RefreshMemoryValues();
         memoryRefreshTimer.Start();
 
+        // Conserver le dernier premier plan extérieur à Klozap pendant qu'il est inactif.
+        // Le timer continue de tourner lorsque Klozap est actif, sans écraser cette référence.
+        foregroundTrackingTimer.Tick += (_, _) =>
+        {
+            if (!IsHandleCreated || IsDisposed)
+                return;
+
+            IntPtr foreground = GetForegroundWindow();
+            if (foreground != IntPtr.Zero && foreground != Handle)
+                foregroundWindowBeforeActivation = foreground;
+        };
+        foregroundTrackingTimer.Start();
+
         windowRefreshTimer.Tick += (_, _) =>
         {
             if (!Visible || closingInProgress)
@@ -1169,6 +1183,7 @@ public sealed class MainForm : Form
         {
             memoryRefreshTimer.Stop();
             windowRefreshTimer.Stop();
+            foregroundTrackingTimer.Stop();
         };
 
 	    Shown += (_, _) =>
@@ -3471,24 +3486,6 @@ private async Task BringWindowToFront(WindowInfo window)
             await WaitForWindowCloseAsync(window);
     }
 
-    protected override void WndProc(ref Message m)
-    {
-        const int WM_MOUSEACTIVATE = 0x0021;
-
-        // WM_MOUSEACTIVATE arrive avant que la fenêtre Klozap ne récupère le focus.
-        // On peut donc mémoriser la fenêtre réellement active avant le clic.
-        if (m.Msg == WM_MOUSEACTIVATE)
-        {
-            IntPtr foreground = GetForegroundWindow();
-            foregroundWindowBeforeActivation =
-                foreground != IntPtr.Zero && foreground != Handle
-                    ? foreground
-                    : IntPtr.Zero;
-        }
-
-        base.WndProc(ref m);
-    }
-
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
@@ -3527,6 +3524,7 @@ private async Task BringWindowToFront(WindowInfo window)
 	        toolbarToolTip.Dispose();
             memoryRefreshTimer.Dispose();
             windowRefreshTimer.Dispose();
+            foregroundTrackingTimer.Dispose();
 	    }
 	
 	    base.Dispose(disposing);
