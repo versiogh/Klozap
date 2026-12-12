@@ -1718,7 +1718,11 @@ public sealed class MainForm : Form
             string.IsNullOrWhiteSpace(alias))
             return;
 
-        customWindowNameToolTip.Show(window.Title, grid, grid.PointToClient(Cursor.Position), 5000);
+        // Place l'infobulle sous la cellule plutôt que sous le pointeur :
+        // sinon elle peut intercepter le survol et provoquer un clignotement.
+        Rectangle cellBounds = grid.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, true);
+        Point tooltipLocation = new(cellBounds.Left + 12, cellBounds.Bottom + 2);
+        customWindowNameToolTip.Show(window.Title, grid, tooltipLocation, 5000);
     }
 
     private void EditCustomWindowName(WindowInfo window)
