@@ -2243,6 +2243,9 @@ private async Task BringWindowToFront(WindowInfo window)
 	    grid.AutoResizeColumnHeadersHeight();
 	    grid.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders);
 	    AdjustWindowSizeForFont();
+	    // La prochaine reconstruction de la grille devra également recalculer
+	    // la hauteur, même si le nombre de lignes n'a pas changé.
+	    _lastAutoSizeRowCount = -1;
 	    grid.Invalidate();
 	}
 
@@ -3080,6 +3083,11 @@ private async Task BringWindowToFront(WindowInfo window)
 
     if (settings.ShowMemoryColumn)
         RefreshMemoryValues();
+
+    // RefreshApps reconstruit les lignes : recalculer leurs hauteurs après
+    // leur création pour éviter une hauteur par défaut incompatible avec la police.
+    grid.AutoResizeColumnHeadersHeight();
+    grid.AutoResizeRows(DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders);
 
 	infoLabel.Text = string.Format(
 	    AppStrings.Get("InfoWindowCount"),
