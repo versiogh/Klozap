@@ -1666,6 +1666,11 @@ public sealed class MainForm : Form
 	
 	        showItem.Click += async (_, _) =>
 	        {
+	            // L'action explicite « Afficher » ne doit pas laisser actif
+	            // le basculement de réduction du double-clic précédent.
+	            lastDoubleClickedWindow = IntPtr.Zero;
+	            lastDoubleClickRestored = false;
+
 	            grid.EndEdit();
 	            List<WindowInfo> windowsToShow = grid.Rows
 	                .Cast<DataGridViewRow>()
