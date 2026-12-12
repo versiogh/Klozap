@@ -654,7 +654,15 @@ public sealed class MainForm : Form
 		themeMenu.DropDownItems.Add(darkThemeItem);
 		themeMenu.DropDownItems.Add(draculaThemeItem);
 
-        var savedPalettesMenu = new ToolStripMenuItem(AppStrings.Get("PaletteSavedProfiles"));
+        var savedPalettesMenu = new ToolStripMenuItem(AppStrings.Get("PaletteSavedProfiles"))
+        {
+            // Un élément initial force WinForms à afficher la flèche du sous-menu
+            // dès le démarrage, avant le premier événement DropDownOpening.
+        };
+        savedPalettesMenu.DropDownItems.Add(new ToolStripMenuItem(AppStrings.Get("PaletteNoSavedProfiles"))
+        {
+            Enabled = false
+        });
         savedPalettesMenu.DropDownOpening += (_, _) =>
         {
             savedPalettesMenu.DropDownItems.Clear();
