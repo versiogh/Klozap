@@ -177,6 +177,7 @@ public sealed class MainForm : Form
     private bool updatingSelection;
     private IntPtr lastDoubleClickedWindow = IntPtr.Zero;
     private bool lastDoubleClickRestored;
+    private IntPtr foregroundWindowBeforeActivation = IntPtr.Zero;
 
     private const uint WM_CLOSE = 0x0010;
 
@@ -532,6 +533,23 @@ public sealed class MainForm : Form
 
         if (row.Tag is not WindowInfo window)
             return;
+
+        // Si cette fenêtre était au premier plan avant l'activation de Klozap,
+        // le double-clic la réduit dès la première interaction.
+        bool wasForeground = foregroundWindowBeforeActivation == window.Handle;
+        foregroundWindowBeforeActivation = IntPtr.Zero;
+
+        if (wasForeground && IsWindow(window.Handle))
+        {
+            GetWindowThreadProcessId(window.Handle, out uint foregroundProcessId);
+            if (foregroundProcessId == (uint)window.ProcessId)
+            {
+                ShowWindowAsync(window.Handle, 6); // SW_MINIMIZE
+                lastDoubleClickedWindow = IntPtr.Zero;
+                lastDoubleClickRestored = false;
+                return;
+            }
+        }
 
         // Le double-clic alterne entre affichage au premier plan et réduction.
         // Aucun délai : une attente ne doit pas obliger à effectuer un troisième double-clic.
@@ -3451,6 +3469,17 @@ private async Task BringWindowToFront(WindowInfo window)
     {
         if (RequestWindowClose(window))
             await WaitForWindowCloseAsync(window);
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        // À la désactivation, mémoriser la fenêtre externe qui prend le premier plan.
+        // Le double-clic pourra ainsi détecter que la cible était déjà active avant Klozap.
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground != IntPtr.Zero && foreground != Handle)
+            foregroundWindowBeforeActivation = foreground;
+
+        base.OnDeactivate(e);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
