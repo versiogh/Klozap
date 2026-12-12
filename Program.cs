@@ -177,6 +177,7 @@ public sealed class MainForm : Form
     private bool updatingSelection;
     private IntPtr lastDoubleClickedWindow = IntPtr.Zero;
     private bool lastDoubleClickRestored;
+    private DateTime lastDoubleClickAt = DateTime.MinValue;
 
     private const uint WM_CLOSE = 0x0010;
 
@@ -533,7 +534,12 @@ public sealed class MainForm : Form
         if (row.Tag is not WindowInfo window)
             return;
 
-        if (lastDoubleClickedWindow == window.Handle && lastDoubleClickRestored)
+        // Ne basculer vers la réduction que si le double-clic précédent
+        // vient de restaurer cette même fenêtre. Évite qu'un état ancien
+        // provoque une réduction après un changement de contexte.
+        if (lastDoubleClickedWindow == window.Handle &&
+            lastDoubleClickRestored &&
+            DateTime.UtcNow - lastDoubleClickAt < TimeSpan.FromSeconds(2))
         {
             if (IsWindow(window.Handle))
             {
@@ -543,12 +549,14 @@ public sealed class MainForm : Form
             }
 
             lastDoubleClickRestored = false;
+            lastDoubleClickedWindow = IntPtr.Zero;
             return;
         }
 
         await BringWindowToFront(window);
         lastDoubleClickedWindow = window.Handle;
         lastDoubleClickRestored = true;
+        lastDoubleClickAt = DateTime.UtcNow;
     };
 
     grid.CellValueChanged += Grid_CellValueChanged;
