@@ -736,7 +736,7 @@ Détails :
   <data name="HelpColumnsHeading" xml:space="preserve"><value>Colonnes et mémoire</value></data>
   <data name="HelpColumnsText" xml:space="preserve"><value>Le menu Paramètres permet de choisir les colonnes affichées : processus, PID et mémoire. La mémoire correspond à la mémoire de travail (Working Set) du processus ; elle est donc commune aux fenêtres d’un même processus et peut apparaître sur chacune de ses lignes.</value></data>
   <data name="HelpCustomNamesHeading" xml:space="preserve"><value>Noms d’affichage personnalisés</value></data>
-  <data name="HelpCustomNamesText" xml:space="preserve"><value>Dans le menu contextuel d’une fenêtre, Personnaliser le nom d’affichage permet de lui attribuer un alias visible dans la liste. Le titre original est conservé et indiqué dans une infobulle lorsque l’alias est utilisé. Pour supprimer l’alias, efface le nom personnalisé afin de laisser le champ vide : Klozap rétablit alors le titre original.</value></data>
+  <data name="HelpCustomNamesText" xml:space="preserve"><value>Dans le menu contextuel d’une fenêtre, « Définir un alias… » permet de personnaliser son nom dans la liste. Le titre original est conservé et indiqué dans une infobulle. Le bouton « Réinitialiser » permet de supprimer un ou plusieurs alias : sélectionne les lignes souhaitées avec Ctrl ou Maj, puis confirme.</value></data>
   <data name="HelpQuickCloseModesHeading" xml:space="preserve"><value>Les trois raccourcis de fermeture</value></data>
   <data name="HelpQuickCloseModesText" xml:space="preserve"><value>Avec confirmation (CleanButton) demande confirmation avant de fermer normalement les fenêtres admissibles. Sans confirmation (CloseButton) lance la même fermeture normale sans demander de confirmation. Ces deux modes laissent les applications gérer leur fermeture habituelle et leurs éventuelles demandes d’enregistrement. Les noms proposés lors de la création sont modifiables.</value></data>
   <data name="HelpForcedStopHeading" xml:space="preserve"><value>Arrêt forcé (CloseFORCE)</value></data>
@@ -787,4 +787,16 @@ Détails :
   <data name="PaletteManageDeleteTitle" xml:space="preserve"><value>Confirmer la suppression</value></data>
   <data name="PaletteManageDeleteConfirm" xml:space="preserve"><value>Supprimer définitivement la palette « {0} » ?</value></data>
 
+  <data name="CustomWindowNameResetTitle" xml:space="preserve"><value>Réinitialiser les alias</value></data>
+  <data name="CustomWindowNameResetDescription" xml:space="preserve"><value>Sélectionne un ou plusieurs alias avec Ctrl ou Maj, puis clique sur Réinitialiser pour rétablir les titres originaux.</value></data>
+  <data name="CustomWindowNameResetColumnTitle" xml:space="preserve"><value>Titre original</value></data>
+  <data name="CustomWindowNameResetColumnAlias" xml:space="preserve"><value>Alias</value></data>
+  <data name="CustomWindowNameResetColumnApplication" xml:space="preserve"><value>Application</value></data>
+  <data name="CustomWindowNameResetButton" xml:space="preserve"><value>Réinitialiser</value></data>
+  <data name="CustomWindowNameResetNoAliases" xml:space="preserve"><value>Aucun alias personnalisé.</value></data>
+  <data name="CustomWindowNameResetCount" xml:space="preserve"><value>Alias enregistrés : {0} — sélectionnés : {1}</value></data>
+  <data name="CustomWindowNameResetConfirmSingle" xml:space="preserve"><value>Réinitialiser l’alias « {0} » et rétablir le titre original ?</value></data>
+  <data name="CustomWindowNameResetConfirmMultiple" xml:space="preserve"><value>Réinitialiser les {0} alias sélectionnés et rétablir leurs titres originaux ?</value></data>
+  <data name="CustomWindowNameResetConfirmTitle" xml:space="preserve"><value>Confirmer la réinitialisation</value></data>
+  <data name="CustomWindowNameResetErrorTitle" xml:space="preserve"><value>Erreur lors de la réinitialisation</value></data>
 </root>
