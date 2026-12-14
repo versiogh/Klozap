@@ -1815,7 +1815,7 @@ public sealed class MainForm : Form
 
         Button resetButton = new()
         {
-            Text = AppStrings.Get("CustomWindowNameResetButton"),
+            Text = AppStrings.Get("CustomWindowNameResetOpenButton"),
             AutoSize = true,
             Location = new Point(12, 108),
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left
