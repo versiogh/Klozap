@@ -169,7 +169,7 @@
     <value>Exclude title</value>
   </data>
   <data name="MenuShowWindow" xml:space="preserve">
-    <value>Show selected windows</value>
+    <value>Show selection</value>
   </data>
   <data name="MenuStartupSelection" xml:space="preserve">
     <value>Startup selection</value>
@@ -701,7 +701,7 @@ Details:
     <value>Klozap on GitHub</value>
   </data>
   <data name="MenuCustomWindowName" xml:space="preserve">
-    <value>Customize display name…</value>
+    <value>Set alias…</value>
   </data>
   <data name="CustomWindowNameTitle" xml:space="preserve">
     <value>Customize display name</value>
