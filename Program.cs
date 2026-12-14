@@ -343,7 +343,7 @@ public sealed class MainForm : Form
 	    Height = 560;
 	    // Couleur barre Actions.
 	    BackColor = Color.FromArgb(225, 225, 225);
-	    MinimumSize = new Size(650, 220);
+	    MinimumSize = new Size(350, 220);
 	    Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)!;
 	    TopMost = settings.AlwaysOnTop;
 	   if (settings.WindowX.HasValue &&
@@ -853,6 +853,7 @@ public sealed class MainForm : Form
             if (synchronizingColumnMenu) return;
             settings.ShowProcessColumn = processColumnItem.Checked;
             grid.Columns["Process"].Visible = settings.ShowProcessColumn;
+            UpdateMinimumWidth();
             settings.Save();
         };
         pidColumnItem.CheckedChanged += (_, _) =>
@@ -860,6 +861,7 @@ public sealed class MainForm : Form
             if (synchronizingColumnMenu) return;
             settings.ShowPidColumn = pidColumnItem.Checked;
             grid.Columns["PID"].Visible = settings.ShowPidColumn;
+            UpdateMinimumWidth();
             settings.Save();
         };
         memoryColumnItem.CheckedChanged += (_, _) =>
@@ -867,6 +869,7 @@ public sealed class MainForm : Form
             if (synchronizingColumnMenu) return;
             settings.ShowMemoryColumn = memoryColumnItem.Checked;
             grid.Columns["Memory"].Visible = settings.ShowMemoryColumn;
+            UpdateMinimumWidth();
             settings.Save();
             if (settings.ShowMemoryColumn)
                 RefreshMemoryValues();
@@ -997,6 +1000,28 @@ public sealed class MainForm : Form
 		};
 		
 		
+		void UpdateMinimumWidth()
+		{
+		    int gridRequiredWidth = grid.Columns
+		        .Cast<DataGridViewColumn>()
+		        .Where(column => column.Visible && column.Name != "App")
+		        .Sum(column => column.Width)
+		        + grid.Columns["App"].MinimumWidth
+		        + 24;
+
+		    int toolbarRequiredWidth = toolbar.Padding.Horizontal
+		        + toolbar.Controls
+		            .Cast<Control>()
+		            .Where(control => control != toolbarSpacer)
+		            .Sum(control => control.Width + control.Margin.Horizontal);
+
+		    int requiredWidth = Math.Max(350, Math.Max(gridRequiredWidth, toolbarRequiredWidth));
+		    MinimumSize = new Size(requiredWidth, MinimumSize.Height);
+
+		    if (Width < requiredWidth)
+		        Width = requiredWidth;
+		}
+
 		void PositionToolbarSpacer()
 		{
 		    int usedWidth = 0;
@@ -1019,6 +1044,7 @@ public sealed class MainForm : Form
 		}
 
 		toolbar.SizeChanged += (_, _) => PositionToolbarSpacer();
+        UpdateMinimumWidth();
 	
 	    
 		var bottom = new Panel
