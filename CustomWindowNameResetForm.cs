@@ -29,7 +29,7 @@ internal sealed class CustomWindowNameResetForm : Form
         StartPosition = FormStartPosition.CenterParent;
         TopMost = settings.AlwaysOnTop;
         AutoScaleMode = AutoScaleMode.Dpi;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)!;
 
         Label description = new()
         {
