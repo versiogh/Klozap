@@ -111,8 +111,8 @@ internal sealed class CustomPaletteForm : Form
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
-        MinimumSize = new Size(390, 640);
-        Size = new Size(390, 640);
+        MinimumSize = new Size(390, 670);
+        Size = new Size(390, 670);
         ShowInTaskbar = false;
 
         if (currentTheme.StartsWith(AppTheme.CustomPrefix, StringComparison.Ordinal) &&
