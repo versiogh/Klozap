@@ -799,4 +799,5 @@ Détails :
   <data name="CustomWindowNameResetConfirmMultiple" xml:space="preserve"><value>Réinitialiser les {0} alias sélectionnés et rétablir leurs titres originaux ?</value></data>
   <data name="CustomWindowNameResetConfirmTitle" xml:space="preserve"><value>Confirmer la réinitialisation</value></data>
   <data name="CustomWindowNameResetErrorTitle" xml:space="preserve"><value>Erreur lors de la réinitialisation</value></data>
+  <data name="CustomWindowNameResetOpenButton" xml:space="preserve"><value>Réinitialiser…</value></data>
 </root>
