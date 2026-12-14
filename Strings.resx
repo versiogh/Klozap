@@ -700,7 +700,7 @@ Détails :
     <value>Projet GitHub de Klozap</value>
   </data>
   <data name="MenuCustomWindowName" xml:space="preserve">
-    <value>Définir un alias…</value>
+    <value>Alias…</value>
   </data>
   <data name="CustomWindowNameTitle" xml:space="preserve">
     <value>Personnaliser le nom d’affichage</value>
@@ -736,7 +736,7 @@ Détails :
   <data name="HelpColumnsHeading" xml:space="preserve"><value>Colonnes et mémoire</value></data>
   <data name="HelpColumnsText" xml:space="preserve"><value>Le menu Paramètres permet de choisir les colonnes affichées : processus, PID et mémoire. La mémoire correspond à la mémoire de travail (Working Set) du processus ; elle est donc commune aux fenêtres d’un même processus et peut apparaître sur chacune de ses lignes.</value></data>
   <data name="HelpCustomNamesHeading" xml:space="preserve"><value>Noms d’affichage personnalisés</value></data>
-  <data name="HelpCustomNamesText" xml:space="preserve"><value>Dans le menu contextuel d’une fenêtre, « Définir un alias… » permet de personnaliser son nom dans la liste. Le titre original est conservé et indiqué dans une infobulle. Le bouton « Réinitialiser » permet de supprimer un ou plusieurs alias : sélectionne les lignes souhaitées avec Ctrl ou Maj, puis confirme.</value></data>
+  <data name="HelpCustomNamesText" xml:space="preserve"><value>Dans le menu contextuel d’une fenêtre, « Alias… » permet de personnaliser son nom dans la liste. Le titre original est conservé et indiqué dans une infobulle. Le bouton « Réinitialiser » permet de supprimer un ou plusieurs alias : sélectionne les lignes souhaitées avec Ctrl ou Maj, puis confirme.</value></data>
   <data name="HelpQuickCloseModesHeading" xml:space="preserve"><value>Les trois raccourcis de fermeture</value></data>
   <data name="HelpQuickCloseModesText" xml:space="preserve"><value>Avec confirmation (CleanButton) demande confirmation avant de fermer normalement les fenêtres admissibles. Sans confirmation (CloseButton) lance la même fermeture normale sans demander de confirmation. Ces deux modes laissent les applications gérer leur fermeture habituelle et leurs éventuelles demandes d’enregistrement. Les noms proposés lors de la création sont modifiables.</value></data>
   <data name="HelpForcedStopHeading" xml:space="preserve"><value>Arrêt forcé (CloseFORCE)</value></data>
