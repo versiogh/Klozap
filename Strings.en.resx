@@ -737,7 +737,7 @@ Details:
   <data name="HelpColumnsHeading" xml:space="preserve"><value>Columns and memory</value></data>
   <data name="HelpColumnsText" xml:space="preserve"><value>The Settings menu lets you choose which columns are displayed: process, PID, and memory. Memory is the process working set, so it is shared by windows belonging to the same process and may appear on each of its rows.</value></data>
   <data name="HelpCustomNamesHeading" xml:space="preserve"><value>Custom display names</value></data>
-  <data name="HelpCustomNamesText" xml:space="preserve"><value>Use “Set alias…” in a window's context menu to customize its name in the list. The original title is preserved and shown in a tooltip. The “Reset” button removes one or more aliases: select the desired rows with Ctrl or Shift, then confirm.</value></data>
+  <data name="HelpCustomNamesText" xml:space="preserve"><value>Use “Alias…” in a window's context menu to customize its name in the list. The original title is preserved and shown in a tooltip. The “Reset” button removes one or more aliases: select the desired rows with Ctrl or Shift, then confirm.</value></data>
   <data name="HelpQuickCloseModesHeading" xml:space="preserve"><value>The three quick-close shortcuts</value></data>
   <data name="HelpQuickCloseModesText" xml:space="preserve"><value>With confirmation (CleanButton) asks before normally closing eligible windows. Without confirmation (CloseButton) performs the same normal close without asking. Both modes let applications handle their usual shutdown and any save prompts. The suggested shortcut names can be changed when saving.</value></data>
   <data name="HelpForcedStopHeading" xml:space="preserve"><value>Forced stop (CloseFORCE)</value></data>
