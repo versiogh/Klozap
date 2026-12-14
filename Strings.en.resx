@@ -701,7 +701,7 @@ Details:
     <value>Klozap on GitHub</value>
   </data>
   <data name="MenuCustomWindowName" xml:space="preserve">
-    <value>Set alias…</value>
+    <value>Alias…</value>
   </data>
   <data name="CustomWindowNameTitle" xml:space="preserve">
     <value>Customize display name</value>
