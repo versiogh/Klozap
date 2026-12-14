@@ -204,8 +204,8 @@ internal sealed class CustomWindowNameResetForm : Form
 
         try
         {
-            foreach ((string key, _) in selectedAliases)
-                settings.CustomWindowNames.Remove(key);
+            foreach (var selectedAlias in selectedAliases)
+                settings.CustomWindowNames.Remove(selectedAlias.Key);
 
             settings.Save();
             DialogResult = DialogResult.OK;
@@ -213,8 +213,8 @@ internal sealed class CustomWindowNameResetForm : Form
         }
         catch (Exception ex)
         {
-            foreach ((string key, string alias) in selectedAliases)
-                settings.CustomWindowNames[key] = alias;
+            foreach (var selectedAlias in selectedAliases)
+                settings.CustomWindowNames[selectedAlias.Key] = selectedAlias.Alias;
 
             MessageBox.Show(
                 this,
