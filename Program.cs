@@ -1823,17 +1823,13 @@ public sealed class MainForm : Form
 
         resetButton.Click += (_, _) =>
         {
+            bool currentAliasWasSaved = settings.CustomWindowNames.ContainsKey(key);
             using CustomWindowNameResetForm resetForm = new(AppStrings.Get, settings);
             if (resetForm.ShowDialog(dialog) == DialogResult.OK)
             {
                 RefreshApps();
 
-                if (settings.CustomWindowNames.TryGetValue(key, out string? refreshedName))
-                {
-                    currentName = refreshedName;
-                    nameBox.Text = refreshedName;
-                }
-                else
+                if (currentAliasWasSaved && !settings.CustomWindowNames.ContainsKey(key))
                 {
                     currentName = null;
                     nameBox.Clear();
