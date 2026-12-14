@@ -2338,7 +2338,10 @@ private async Task BringWindowToFront(WindowInfo window)
 	        MinimumSize.Width,
 	        maxWidth);
 
-	    Width = desiredWidth;
+	    // Ne jamais réduire la largeur explicitement choisie par l'utilisateur
+	    // lors d'un changement de thème ; élargir seulement si le contenu l'exige.
+	    if (desiredWidth > Width)
+	        Width = desiredWidth;
 
 	    // Force l'ajustement : le nombre de lignes est inchangé, mais leur taille
 	    // et celle des en-têtes peuvent avoir changé avec la police.
