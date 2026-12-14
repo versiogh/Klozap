@@ -969,6 +969,7 @@ public sealed class MainForm : Form
 	
 	    var toolbar = new FlowLayoutPanel
 		{
+            Name = "mainToolbar",
 		    Dock = DockStyle.Top,
 		    AutoSize = true,
 		    WrapContents = false,
@@ -985,6 +986,7 @@ public sealed class MainForm : Form
 		
 		var toolbarSpacer = new Panel
 		{
+            Name = "toolbarSpacer",
 		    Width = 1,
 		    Height = 1,
 		    Margin = Padding.Empty
@@ -1009,11 +1011,17 @@ public sealed class MainForm : Form
 		        + grid.Columns["App"].MinimumWidth
 		        + 24;
 
-		    int toolbarRequiredWidth = toolbar.Padding.Horizontal
-		        + toolbar.Controls
-		            .Cast<Control>()
-		            .Where(control => control != toolbarSpacer)
-		            .Sum(control => control.Width + control.Margin.Horizontal);
+            FlowLayoutPanel? mainToolbar = Controls
+                .OfType<FlowLayoutPanel>()
+                .FirstOrDefault(control => control.Name == "mainToolbar");
+
+            int toolbarRequiredWidth = mainToolbar is null
+                ? 0
+                : mainToolbar.Padding.Horizontal
+                    + mainToolbar.Controls
+                        .Cast<Control>()
+                        .Where(control => control.Name != "toolbarSpacer")
+                        .Sum(control => control.Width + control.Margin.Horizontal);
 
 		    int requiredWidth = Math.Max(350, Math.Max(gridRequiredWidth, toolbarRequiredWidth));
 		    MinimumSize = new Size(requiredWidth, MinimumSize.Height);
@@ -1044,7 +1052,6 @@ public sealed class MainForm : Form
 		}
 
 		toolbar.SizeChanged += (_, _) => PositionToolbarSpacer();
-        UpdateMinimumWidth();
 	
 	    
 		var bottom = new Panel
@@ -1171,6 +1178,7 @@ public sealed class MainForm : Form
 	    Controls.Add(grid);
 	    Controls.Add(bottom);
 	    Controls.Add(toolbar);
+        UpdateMinimumWidth();
 
 	    ApplyTheme();
 	    ApplyFontSize(settings.FontSize);
