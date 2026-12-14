@@ -169,7 +169,7 @@
     <value>Exclure le titre</value>
   </data>
   <data name="MenuShowWindow" xml:space="preserve">
-    <value>Afficher les fenêtres sélectionnées</value>
+    <value>Afficher la sélection</value>
   </data>
   <data name="MenuStartupSelection" xml:space="preserve">
     <value>Sélection au démarrage</value>
@@ -700,7 +700,7 @@ Détails :
     <value>Projet GitHub de Klozap</value>
   </data>
   <data name="MenuCustomWindowName" xml:space="preserve">
-    <value>Personnaliser le nom d’affichage…</value>
+    <value>Définir un alias…</value>
   </data>
   <data name="CustomWindowNameTitle" xml:space="preserve">
     <value>Personnaliser le nom d’affichage</value>
