@@ -736,7 +736,6 @@ public sealed class MainForm : Form
                 settings.CustomPalettes["__KlozapPreview__"] = previewPalette;
                 settings.Theme = AppTheme.CustomPrefix + "__KlozapPreview__";
                 ApplyTheme();
-                ApplyFontSize(settings.FontSize);
                 RefreshApps();
             };
             editor.FormClosed += (_, _) =>
@@ -753,7 +752,6 @@ public sealed class MainForm : Form
                 }
 
                 ApplyTheme();
-                ApplyFontSize(settings.FontSize);
                 RefreshApps();
             };
 
@@ -769,7 +767,6 @@ public sealed class MainForm : Form
             if (editor.ShowDialog(this) == DialogResult.OK)
             {
                 ApplyTheme();
-                ApplyFontSize(settings.FontSize);
                 RefreshApps();
             }
         };
@@ -784,7 +781,6 @@ public sealed class MainForm : Form
 		    settings.Save();
 		
 		    ApplyTheme();
-		    ApplyFontSize(settings.FontSize);
 		    RefreshApps();
 		}
 		
