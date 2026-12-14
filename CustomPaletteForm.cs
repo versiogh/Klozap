@@ -15,6 +15,8 @@ internal sealed class CustomPaletteForm : Form
     private string? selectedPaletteId;
     private bool updatingPaletteSelection;
     private bool hasUnsavedChanges;
+    private bool suppressLivePreview;
+    private readonly CheckBox livePreviewCheckBox = new() { AutoSize = true };
     private string? pendingPaletteName;
     private Button? deleteButton;
     private readonly ToolTip buttonToolTip = new() { ShowAlways = true };
@@ -131,9 +133,10 @@ internal sealed class CustomPaletteForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             Padding = new Padding(8)
         };
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -150,6 +153,16 @@ internal sealed class CustomPaletteForm : Form
         }, 0, 0);
         namePanel.Controls.Add(nameBox, 1, 0);
         root.Controls.Add(namePanel, 0, 0);
+
+        livePreviewCheckBox.Text = AppStrings.Get("PaletteLivePreview");
+        livePreviewCheckBox.Checked = true;
+        livePreviewCheckBox.Margin = new Padding(3, 5, 3, 5);
+        livePreviewCheckBox.CheckedChanged += (_, _) =>
+        {
+            if (livePreviewCheckBox.Checked)
+                PreviewRequested?.Invoke(Clone(working));
+        };
+        root.Controls.Add(livePreviewCheckBox, 0, 1);
 
         colorList.Size = new Size(480, 455);
         colorList.AutoSize = false;
@@ -218,7 +231,7 @@ internal sealed class CustomPaletteForm : Form
             row.Controls.Add(hexBox);
             colorList.Controls.Add(row);
         }
-        root.Controls.Add(colorList, 0, 1);
+        root.Controls.Add(colorList, 0, 2);
 
         var buttons = new Panel
         {
@@ -240,8 +253,16 @@ internal sealed class CustomPaletteForm : Form
         save.Click += SavePalette;
         preview.Click += (_, _) =>
         {
-            foreach (var role in Roles)
-                ApplyHexColor(hexBoxes[role.Key], role.Key);
+            suppressLivePreview = true;
+            try
+            {
+                foreach (var role in Roles)
+                    ApplyHexColor(hexBoxes[role.Key], role.Key);
+            }
+            finally
+            {
+                suppressLivePreview = false;
+            }
             PreviewRequested?.Invoke(Clone(working));
         };
         buttons.Controls.Add(delete);
@@ -264,7 +285,7 @@ internal sealed class CustomPaletteForm : Form
 
         buttons.Resize += (_, _) => CenterFooterButtons();
         CenterFooterButtons();
-        root.Controls.Add(buttons, 0, 2);
+        root.Controls.Add(buttons, 0, 3);
 
         Controls.Add(root);
         MouseDown += (_, _) => CommitFocusedHexIfClickedOutside(this);
@@ -313,6 +334,8 @@ internal sealed class CustomPaletteForm : Form
             hasUnsavedChanges = false;
             foreach (var role in Roles) UpdateColorControls(role.Key, Color.FromArgb(GetColor(working, role.Key)));
             UpdatePaletteActionButtons();
+            if (livePreviewCheckBox.Checked)
+                PreviewRequested?.Invoke(Clone(working));
         };
         nameBox.TextUpdate += (_, _) =>
         {
@@ -438,10 +461,13 @@ internal sealed class CustomPaletteForm : Form
                 (int)((chooseColor.rgbResult >> 8) & 0xFF),
                 (int)((chooseColor.rgbResult >> 16) & 0xFF));
 
-            if (GetColor(working, key) != selected.ToArgb())
+            bool colorChanged = GetColor(working, key) != selected.ToArgb();
+            if (colorChanged)
                 hasUnsavedChanges = true;
             SetColor(working, key, selected.ToArgb());
             UpdateColorControls(key, selected);
+            if (colorChanged && livePreviewCheckBox.Checked)
+                PreviewRequested?.Invoke(Clone(working));
         }
         finally
         {
@@ -481,11 +507,14 @@ internal sealed class CustomPaletteForm : Form
         }
 
         Color color = Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
-        if (GetColor(working, key) != color.ToArgb())
+        bool colorChanged = GetColor(working, key) != color.ToArgb();
+        if (colorChanged)
             hasUnsavedChanges = true;
         SetColor(working, key, color.ToArgb());
         box.BackColor = SystemColors.Window;
         UpdateColorControls(key, color);
+        if (colorChanged && livePreviewCheckBox.Checked && !suppressLivePreview)
+            PreviewRequested?.Invoke(Clone(working));
     }
 
     private void UpdateColorControls(string key, Color color)
