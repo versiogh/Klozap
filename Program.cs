@@ -1812,6 +1812,35 @@ public sealed class MainForm : Form
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
         };
 
+
+        Button resetButton = new()
+        {
+            Text = AppStrings.Get("CustomWindowNameResetButton"),
+            AutoSize = true,
+            Location = new Point(12, 108),
+            Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+        };
+
+        resetButton.Click += (_, _) =>
+        {
+            using CustomWindowNameResetForm resetForm = new(AppStrings.Get, settings);
+            if (resetForm.ShowDialog(dialog) == DialogResult.OK)
+            {
+                RefreshApps();
+
+                if (settings.CustomWindowNames.TryGetValue(key, out string? refreshedName))
+                {
+                    currentName = refreshedName;
+                    nameBox.Text = refreshedName;
+                }
+                else
+                {
+                    currentName = null;
+                    nameBox.Clear();
+                }
+            }
+        };
+
         Button cancelButton = new()
         {
             Text = AppStrings.Get("ButtonCancel"),
@@ -1862,6 +1891,7 @@ public sealed class MainForm : Form
 
         dialog.Controls.Add(originalTitleLabel);
         dialog.Controls.Add(nameBox);
+        dialog.Controls.Add(resetButton);
         dialog.Controls.Add(cancelButton);
         dialog.Controls.Add(saveButton);
         dialog.AcceptButton = saveButton;
@@ -1873,7 +1903,7 @@ public sealed class MainForm : Form
                 ? AppTheme.DraculaBorderColor
                 : AppTheme.DarkBorderColor;
 
-            foreach (Button button in new[] { saveButton, cancelButton })
+            foreach (Button button in new[] { saveButton, cancelButton, resetButton })
             {
                 button.FlatStyle = FlatStyle.Flat;
                 button.FlatAppearance.BorderColor = borderColor;
