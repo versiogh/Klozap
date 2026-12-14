@@ -800,4 +800,5 @@ Details:
   <data name="CustomWindowNameResetConfirmMultiple" xml:space="preserve"><value>Reset the {0} selected aliases and restore their original titles?</value></data>
   <data name="CustomWindowNameResetConfirmTitle" xml:space="preserve"><value>Confirm reset</value></data>
   <data name="CustomWindowNameResetErrorTitle" xml:space="preserve"><value>Error resetting aliases</value></data>
+  <data name="CustomWindowNameResetOpenButton" xml:space="preserve"><value>Reset…</value></data>
 </root>
